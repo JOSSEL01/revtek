@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { 
   Users, MonitorSmartphone, Wrench, BarChart3, FileText, LogOut, 
-  LayoutDashboard, History, Menu, X, UserCog, Sparkles, Cpu, ShieldCheck, Terminal
+  LayoutDashboard, History, Menu, X, UserCog, Sparkles, Cpu, ShieldCheck, Terminal, Globe
 } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { logsService } from '../../features/logs/logsService';
@@ -29,23 +29,35 @@ export function AppLayout() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isMobileMenuOpen]);
 
+  const currentRole = user?.role as string | undefined;
+  const isClient = currentRole === 'cliente';
+
   const menuItems = [
-    { path: '/app/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { path: '/app/clientes', label: 'Clientes', icon: Users },
-    { path: '/app/equipos', label: 'Equipos', icon: MonitorSmartphone },
-    { path: '/app/servicios', label: 'Servicios', icon: Wrench },
-    { path: '/app/actualizaciones', label: 'Actualizaciones', icon: Cpu },
-    { path: '/app/compatibilidad', label: 'Compatibilidad', icon: ShieldCheck },
-    { path: '/app/limpieza', label: 'Limpieza', icon: Sparkles },
-    { path: '/app/reportes', label: 'Reportes PDF', icon: FileText },
-    { path: '/app/estadisticas', label: 'Estadísticas', icon: BarChart3 },
+    { path: '/app/portal', label: 'Mi Portal', icon: Globe, clientOnly: true },
+    { path: '/app/dashboard', label: 'Dashboard', icon: LayoutDashboard, staffOnly: true },
+    { path: '/app/clientes', label: 'Clientes', icon: Users, staffOnly: true },
+    { path: '/app/equipos', label: 'Equipos', icon: MonitorSmartphone, staffOnly: true },
+    { path: '/app/servicios', label: 'Servicios', icon: Wrench, staffOnly: true },
+    { path: '/app/actualizaciones', label: 'Actualizaciones', icon: Cpu, staffOnly: true },
+    { path: '/app/compatibilidad', label: 'Compatibilidad', icon: ShieldCheck, staffOnly: true },
+    { path: '/app/limpieza', label: 'Limpieza', icon: Sparkles, staffOnly: true },
+    { path: '/app/reportes', label: 'Reportes PDF', icon: FileText, staffOnly: true },
+    { path: '/app/estadisticas', label: 'Estadísticas', icon: BarChart3, staffOnly: true },
     { path: '/app/logs', label: 'Logs de Acceso', icon: History, adminOnly: true },
     { path: '/app/usuarios', label: 'Usuarios', icon: UserCog, adminOnly: true },
   ];
 
-  const visibleItems = menuItems.filter(item => !item.adminOnly || user?.role === 'admin');
+  const visibleItems = menuItems.filter((item) => {
+    if (item.clientOnly) return isClient;
+    if (isClient) return false;
+    if (item.adminOnly) return currentRole === 'admin';
+    return true;
+  });
+
+  const homePath = isClient ? '/app/portal' : '/app/dashboard';
   const currentModule =
-    menuItems.find(m => m.path === location.pathname)?.label.toLowerCase().replace(/\s+/g, '-') || 'dashboard';
+    menuItems.find((m) => m.path === location.pathname)?.label.toLowerCase().replace(/\s+/g, '-') ||
+    (isClient ? 'portal' : 'dashboard');
 
   return (
     <div className="dark-system flex min-h-dvh w-full overflow-x-clip bg-[#0a0a0a] font-mono text-sm text-[#00ff9d]">
@@ -53,7 +65,7 @@ export function AppLayout() {
       {/* SIDEBAR ESCRITORIO / TABLET HORIZONTAL */}
       <aside className="w-64 shrink-0 bg-[#121212] border-r border-[#2a2a2a] flex-col hidden md:flex">
         <div className="h-16 flex items-center px-4 border-b border-[#2a2a2a] bg-[#0a0a0a] shrink-0">
-          <Link to="/app/dashboard" className="flex items-center gap-2 min-w-0">
+          <Link to={homePath} className="flex items-center gap-2 min-w-0">
             <Terminal className="text-[#00ff9d] h-5 w-5 shrink-0" />
             <span className="text-base lg:text-lg font-bold text-[#00ff9d] truncate">user@revtek:~#</span>
           </Link>
@@ -89,7 +101,7 @@ export function AppLayout() {
             <div className="flex-1 min-w-0">
               <p className="text-xs font-bold text-slate-200 truncate">{user?.fullName || 'Usuario'}</p>
               <p className="text-[10px] text-[#00ff9d] opacity-80 uppercase mt-0.5 truncate">
-                [{user?.role || 'guest'}]
+                [{currentRole || 'guest'}]
               </p>
             </div>
           </div>
@@ -149,7 +161,7 @@ export function AppLayout() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold text-slate-200 truncate">{user?.fullName || 'Usuario'}</p>
-                  <p className="text-[10px] text-[#00ff9d] uppercase truncate">[{user?.role || 'guest'}]</p>
+                  <p className="text-[10px] text-[#00ff9d] uppercase truncate">[{currentRole || 'guest'}]</p>
                 </div>
               </div>
               <button

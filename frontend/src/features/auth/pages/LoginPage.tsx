@@ -66,7 +66,7 @@ export function LoginPage() {
         'fake-jwt-token-123'
       );
       logsService.register(data.email, 'ingreso');
-      navigate('/app/dashboard');
+      navigate(user.role === 'cliente' ? '/app/portal' : '/app/dashboard');
     } catch (error: any) {
       const newAttempts = attempts + 1;
       setAttempts(newAttempts);

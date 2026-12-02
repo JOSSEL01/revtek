@@ -15,12 +15,31 @@ import { ServicesPage } from '../features/services/ServicesPage';
 import { CleaningPage } from '../features/services/CleaningPage';
 import { UpdatesPage } from '../features/updates/UpdatesPage';
 import { CompatibilityPage } from '../features/compatibility/CompatibilityPage';
+import { ClientPortalPage } from '../features/portal/ClientPortalPage';
 import { useAuthStore } from '../store/authStore';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const token = useAuthStore((state) => state.token);
   if (!token) return <Navigate to="/login" replace />;
   return <>{children}</>;
+}
+
+function StaffRoute({ children }: { children: React.ReactNode }) {
+  const role = useAuthStore((state) => state.user?.role as string | undefined);
+  if (role === 'cliente') return <Navigate to="/app/portal" replace />;
+  return <>{children}</>;
+}
+
+function AdminRoute({ children }: { children: React.ReactNode }) {
+  const role = useAuthStore((state) => state.user?.role as string | undefined);
+  if (role === 'cliente') return <Navigate to="/app/portal" replace />;
+  if (role !== 'admin') return <Navigate to="/app/dashboard" replace />;
+  return <>{children}</>;
+}
+
+function AppIndexRedirect() {
+  const role = useAuthStore((state) => state.user?.role as string | undefined);
+  return <Navigate to={role === 'cliente' ? '/app/portal' : '/app/dashboard'} replace />;
 }
 
 export const router = createBrowserRouter([
@@ -48,18 +67,19 @@ export const router = createBrowserRouter([
       </ProtectedRoute>
     ),
     children: [
-      { index: true, element: <Navigate to="/app/dashboard" replace /> },
-      { path: 'dashboard', element: <DashboardPage /> },
-      { path: 'clientes', element: <ClientsPage /> },
-      { path: 'equipos', element: <DevicesPage /> },
-      { path: 'servicios', element: <ServicesPage /> },
-      { path: 'limpieza', element: <CleaningPage /> },
-      { path: 'actualizaciones', element: <UpdatesPage /> },
-      { path: 'compatibilidad', element: <CompatibilityPage /> },
-      { path: 'estadisticas', element: <StatsPage /> },
-      { path: 'reportes', element: <ReportsPage /> },
-      { path: 'logs', element: <LogsPage /> },
-      { path: 'usuarios', element: <UsersPage /> },
+      { index: true, element: <AppIndexRedirect /> },
+      { path: 'portal', element: <ClientPortalPage /> },
+      { path: 'dashboard', element: <StaffRoute><DashboardPage /></StaffRoute> },
+      { path: 'clientes', element: <StaffRoute><ClientsPage /></StaffRoute> },
+      { path: 'equipos', element: <StaffRoute><DevicesPage /></StaffRoute> },
+      { path: 'servicios', element: <StaffRoute><ServicesPage /></StaffRoute> },
+      { path: 'limpieza', element: <StaffRoute><CleaningPage /></StaffRoute> },
+      { path: 'actualizaciones', element: <StaffRoute><UpdatesPage /></StaffRoute> },
+      { path: 'compatibilidad', element: <StaffRoute><CompatibilityPage /></StaffRoute> },
+      { path: 'estadisticas', element: <StaffRoute><StatsPage /></StaffRoute> },
+      { path: 'reportes', element: <StaffRoute><ReportsPage /></StaffRoute> },
+      { path: 'logs', element: <AdminRoute><LogsPage /></AdminRoute> },
+      { path: 'usuarios', element: <AdminRoute><UsersPage /></AdminRoute> },
     ],
   },
   {
