@@ -1,68 +1,69 @@
-export type UserRole = 'admin' | 'tecnico' | 'cliente';
+import { authService as apiAuthService, usuariosService } from '../../api';
+import type { Role, User } from '../../types';
+
+export type UserRole = Role;
 
 export interface UserDB {
   id: string;
   fullName: string;
   email: string;
-  password: string;
+  password?: string;
   role: UserRole;
+  active?: boolean;
 }
-
-const USERS_KEY = 'revtek-users-db';
 
 const isValidGmail = (email: string) =>
   /^[^\s@]+@gmail\.com$/i.test(email.trim());
 
 export const authService = {
-  register: (user: { fullName: string; email: string; password: string }) => {
+  register: async (user: {
+    fullName: string;
+    email: string;
+    password: string;
+  }): Promise<UserDB> => {
     const normalizedEmail = user.email.trim().toLowerCase();
     if (!isValidGmail(normalizedEmail)) {
       throw new Error('Solo se permiten correos @gmail.com para registrarse.');
     }
 
-    const users = authService.getUsers();
-    if (users.some(u => u.email.toLowerCase() === normalizedEmail)) {
-      throw new Error('El correo ya está registrado.');
-    }
-
-    const newUser: UserDB = {
-      ...user,
-      fullName: user.fullName.trim(),
+    const created = await usuariosService.crear({
+      nombre: user.fullName.trim(),
       email: normalizedEmail,
-      id: crypto.randomUUID(),
-      role: 'cliente',
-    };
+      password: user.password,
+      rol: 'cliente',
+    });
 
-    localStorage.setItem(USERS_KEY, JSON.stringify([...users, newUser]));
-    return newUser;
+    return {
+      id: String(created.id),
+      fullName: created.nombre,
+      email: created.email,
+      role: created.rol,
+      active: created.activo,
+    };
   },
 
-  login: (email: string, password: string) => {
+  login: async (email: string, password: string): Promise<User> => {
     const normalizedEmail = email.trim().toLowerCase();
-    const users = authService.getUsers();
+    const res = await apiAuthService.login(normalizedEmail, password);
+    const u = res.usuario;
 
-    const defaultAdmin: UserDB = {
-      id: '0',
-      fullName: 'Administrador Revtek',
-      email: 'admin@revtek.com',
-      password: 'admin123',
-      role: 'admin',
+    return {
+      id: String(u.id),
+      fullName: u.nombre,
+      email: u.email,
+      role: u.rol,
+      active: u.activo,
     };
-
-    const found =
-      users.find(u => u.email.toLowerCase() === normalizedEmail && u.password === password) ||
-      (normalizedEmail === defaultAdmin.email && password === defaultAdmin.password
-        ? defaultAdmin
-        : null);
-
-    if (!found) {
-      throw new Error('Credenciales incorrectas. Revisa tu correo o contraseña.');
-    }
-    return found;
   },
 
-  getUsers: (): UserDB[] => {
-    const data = localStorage.getItem(USERS_KEY);
-    return data ? JSON.parse(data) : [];
+  recoverPassword: async (
+    email: string,
+    nuevaPassword: string,
+  ): Promise<string> => {
+    const res = await apiAuthService.recuperarPassword(
+      email.trim().toLowerCase(),
+      nuevaPassword,
+    );
+    return res.mensaje;
   },
 };

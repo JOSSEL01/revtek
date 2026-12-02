@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Globe, Send, CheckCircle2, Clock, Laptop } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 
@@ -20,7 +20,9 @@ export function getRemoteRequests(): RemoteRequestItem[] {
   return raw ? JSON.parse(raw) : [];
 }
 
-export function saveRemoteRequest(item: Omit<RemoteRequestItem, 'id' | 'createdAt' | 'status'>): RemoteRequestItem {
+export function saveRemoteRequest(
+  item: Omit<RemoteRequestItem, 'id' | 'createdAt' | 'status'>,
+): RemoteRequestItem {
   const current = getRemoteRequests();
   const newItem: RemoteRequestItem = {
     ...item,
@@ -45,12 +47,12 @@ export function ClientPortalPage() {
   useEffect(() => {
     if (!user?.email) return;
     const mine = getRemoteRequests().filter(
-      (r) => r.email.toLowerCase() === user.email.toLowerCase()
+      (r) => r.email.toLowerCase() === user.email.toLowerCase(),
     );
     setRequests(mine);
   }, [user?.email]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!user?.email) return;
 
@@ -79,7 +81,8 @@ export function ClientPortalPage() {
               Hola, {user?.fullName || 'Usuario'}
             </h1>
             <p className="text-xs sm:text-sm text-slate-400 font-sans mt-1">
-              Aquí puedes enviar consultas o seguimiento a distancia sin llenar fichas presenciales extensas.
+              Aquí puedes enviar consultas o seguimiento a distancia sin llenar
+              fichas presenciales extensas.
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded bg-[#00ff9d]/10 text-[#00ff9d] border border-[#00ff9d]/30 shrink-0 self-start sm:self-center">
@@ -104,7 +107,9 @@ export function ClientPortalPage() {
               <select
                 className="input-field"
                 value={form.deviceType}
-                onChange={(e) => setForm({ ...form, deviceType: e.target.value })}
+                onChange={(e) =>
+                  setForm({ ...form, deviceType: e.target.value })
+                }
               >
                 <option value="Laptop">Laptop</option>
                 <option value="PC">PC de Escritorio</option>
@@ -143,7 +148,8 @@ export function ClientPortalPage() {
 
       <div className="card">
         <h2 className="text-base sm:text-lg font-bold text-white mb-4 flex items-center gap-2">
-          <Clock size={18} className="text-[#00b8ff] shrink-0" /> Mis consultas enviadas
+          <Clock size={18} className="text-[#00b8ff] shrink-0" /> Mis consultas
+          enviadas
         </h2>
 
         {requests.length === 0 ? (
@@ -165,7 +171,9 @@ export function ClientPortalPage() {
                     <span className="text-slate-400">• {item.country}</span>
                     <span className="text-slate-500">• {item.createdAt}</span>
                   </div>
-                  <p className="text-xs sm:text-sm text-slate-200 font-sans break-words">{item.summary}</p>
+                  <p className="text-xs sm:text-sm text-slate-200 font-sans break-words">
+                    {item.summary}
+                  </p>
                 </div>
 
                 <span className="text-xs px-2.5 py-1 rounded bg-[#00b8ff]/10 text-[#00b8ff] border border-[#00b8ff]/30 shrink-0 self-start sm:self-center">

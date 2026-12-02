@@ -1,3 +1,5 @@
+import { logsService as apiLogsService } from '../../api';
+
 export interface AccessLog {
   id: string;
   userName: string;
@@ -7,24 +9,19 @@ export interface AccessLog {
   timestamp: string;
 }
 
-const LOGS_KEY = 'revtek-access-logs';
-
 export const logsService = {
-  register: (email: string, event: 'ingreso' | 'salida') => {
-    const logs = logsService.list();
-    const newLog: AccessLog = {
-      id: crypto.randomUUID(),
-      userName: email.split('@')[0],
-      email,
-      event,
-      browser: navigator.userAgent.includes('Mobile') ? 'Móvil' : 'Escritorio',
-      timestamp: new Date().toISOString(),
-    };
-    localStorage.setItem(LOGS_KEY, JSON.stringify([newLog, ...logs]));
+  async list(): Promise<AccessLog[]> {
+    const data = await apiLogsService.listar();
+    return data.map((item) => {
+      const isMobile = /mobile|android|iphone/i.test(item.browser || '');
+      return {
+        id: String(item.id),
+        userName: item.usuario,
+        email: item.usuario,
+        event: item.evento,
+        browser: isMobile ? 'Móvil' : 'Escritorio',
+        timestamp: item.fechaHora,
+      };
+    });
   },
-
-  list: (): AccessLog[] => {
-    const data = localStorage.getItem(LOGS_KEY);
-    return data ? JSON.parse(data) : [];
-  }
 };

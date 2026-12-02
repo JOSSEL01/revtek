@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 import { RegisterPage } from '../features/auth/pages/RegisterPage';
@@ -18,28 +19,33 @@ import { CompatibilityPage } from '../features/compatibility/CompatibilityPage';
 import { ClientPortalPage } from '../features/portal/ClientPortalPage';
 import { useAuthStore } from '../store/authStore';
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
+function ProtectedRoute({ children }: { children: ReactNode }) {
   const token = useAuthStore((state) => state.token);
   if (!token) return <Navigate to="/login" replace />;
   return <>{children}</>;
 }
 
-function StaffRoute({ children }: { children: React.ReactNode }) {
-  const role = useAuthStore((state) => state.user?.role as string | undefined);
+function StaffRoute({ children }: { children: ReactNode }) {
+  const role = useAuthStore((state) => state.user?.role);
   if (role === 'cliente') return <Navigate to="/app/portal" replace />;
   return <>{children}</>;
 }
 
-function AdminRoute({ children }: { children: React.ReactNode }) {
-  const role = useAuthStore((state) => state.user?.role as string | undefined);
+function AdminRoute({ children }: { children: ReactNode }) {
+  const role = useAuthStore((state) => state.user?.role);
   if (role === 'cliente') return <Navigate to="/app/portal" replace />;
   if (role !== 'admin') return <Navigate to="/app/dashboard" replace />;
   return <>{children}</>;
 }
 
 function AppIndexRedirect() {
-  const role = useAuthStore((state) => state.user?.role as string | undefined);
-  return <Navigate to={role === 'cliente' ? '/app/portal' : '/app/dashboard'} replace />;
+  const role = useAuthStore((state) => state.user?.role);
+  return (
+    <Navigate
+      to={role === 'cliente' ? '/app/portal' : '/app/dashboard'}
+      replace
+    />
+  );
 }
 
 export const router = createBrowserRouter([
@@ -69,17 +75,94 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <AppIndexRedirect /> },
       { path: 'portal', element: <ClientPortalPage /> },
-      { path: 'dashboard', element: <StaffRoute><DashboardPage /></StaffRoute> },
-      { path: 'clientes', element: <StaffRoute><ClientsPage /></StaffRoute> },
-      { path: 'equipos', element: <StaffRoute><DevicesPage /></StaffRoute> },
-      { path: 'servicios', element: <StaffRoute><ServicesPage /></StaffRoute> },
-      { path: 'limpieza', element: <StaffRoute><CleaningPage /></StaffRoute> },
-      { path: 'actualizaciones', element: <StaffRoute><UpdatesPage /></StaffRoute> },
-      { path: 'compatibilidad', element: <StaffRoute><CompatibilityPage /></StaffRoute> },
-      { path: 'estadisticas', element: <StaffRoute><StatsPage /></StaffRoute> },
-      { path: 'reportes', element: <StaffRoute><ReportsPage /></StaffRoute> },
-      { path: 'logs', element: <AdminRoute><LogsPage /></AdminRoute> },
-      { path: 'usuarios', element: <AdminRoute><UsersPage /></AdminRoute> },
+      {
+        path: 'dashboard',
+        element: (
+          <StaffRoute>
+            <DashboardPage />
+          </StaffRoute>
+        ),
+      },
+      {
+        path: 'clientes',
+        element: (
+          <StaffRoute>
+            <ClientsPage />
+          </StaffRoute>
+        ),
+      },
+      {
+        path: 'equipos',
+        element: (
+          <StaffRoute>
+            <DevicesPage />
+          </StaffRoute>
+        ),
+      },
+      {
+        path: 'servicios',
+        element: (
+          <StaffRoute>
+            <ServicesPage />
+          </StaffRoute>
+        ),
+      },
+      {
+        path: 'limpieza',
+        element: (
+          <StaffRoute>
+            <CleaningPage />
+          </StaffRoute>
+        ),
+      },
+      {
+        path: 'actualizaciones',
+        element: (
+          <StaffRoute>
+            <UpdatesPage />
+          </StaffRoute>
+        ),
+      },
+      {
+        path: 'compatibilidad',
+        element: (
+          <StaffRoute>
+            <CompatibilityPage />
+          </StaffRoute>
+        ),
+      },
+      {
+        path: 'estadisticas',
+        element: (
+          <StaffRoute>
+            <StatsPage />
+          </StaffRoute>
+        ),
+      },
+      {
+        path: 'reportes',
+        element: (
+          <StaffRoute>
+            <ReportsPage />
+          </StaffRoute>
+        ),
+      },
+      {
+        path: 'logs',
+        element: (
+          <AdminRoute>
+            <LogsPage />
+          </AdminRoute>
+        ),
+      },
+      {
+        path: 'usuarios',
+        element: (
+          <AdminRoute>
+            <UsersPage />
+          </AdminRoute>
+        ),
+      },
     ],
   },
   {

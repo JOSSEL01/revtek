@@ -1,55 +1,68 @@
-export type Role = 'admin' | 'tecnico';
+export type Role = 'admin' | 'tecnico' | 'cliente';
 
 export interface User {
-  id: string;
+  id: string | number;
   fullName: string;
   email: string;
   role: Role;
   active: boolean;
-  password?: string;       // <-- Opcional para no dar error en el registro
-  deleted?: boolean;       // <-- AGREGADO: Para eliminación lógica
-  createdAt?: string;      // <-- AGREGADO: Para mantener el orden
+  password?: string;
+  deleted?: boolean;
+  createdAt?: string;
 }
 
 export interface Client {
-  id: string;
+  id: string | number;
   fullName: string;
   email: string;
   phone: string;
   address: string;
   deleted: boolean;
+  createdAt?: string;
 }
 
 export type DeviceType = 'PC' | 'Laptop' | 'Celular' | 'Tablet';
-export type DeviceStatus = 'operativo' | 'en_reparacion' | 'reparado' | 'entregado';
+export type DeviceStatus =
+  | 'operativo'
+  | 'en_reparacion'
+  | 'reparado'
+  | 'entregado';
 
 export interface Device {
-  id: string;
-  clientId: string;
+  id: string | number;
+  clientId: string | number;
   type: DeviceType | string;
   brand: string;
   model: string;
   specs: string;
+  serialNumber?: string;
   status: DeviceStatus;
   deleted: boolean;
   createdAt: string;
 }
 
-export type ServiceType = 'instalacion_so' | 'actualizacion_hardware' | 'actualizacion_software' | 'limpieza';
+export type ServiceType =
+  | 'instalacion_so'
+  | 'actualizacion_hardware'
+  | 'actualizacion_software'
+  | 'limpieza';
 
 export interface Service {
-  id: string;
-  deviceId: string;
+  id: string | number;
+  deviceId: string | number;
   type: ServiceType;
+  title?: string;
   description: string;
+  cost?: number;
+  status?: 'pendiente' | 'en_proceso' | 'completado' | 'cancelado';
   date: string;
   deleted: boolean;
   createdAt: string;
 }
 
 export interface Cleaning {
-  id: string;
-  deviceId: string;
+  id: string | number;
+  deviceId: string | number;
   type: 'fisica' | 'digital';
   notes: string;
   date: string;
@@ -58,8 +71,8 @@ export interface Cleaning {
 }
 
 export interface Update {
-  id: string;
-  deviceId: string;
+  id: string | number;
+  deviceId: string | number;
   type: 'RAM' | 'SSD' | 'Software' | 'SO';
   detail: string;
   cost: number;
@@ -68,8 +81,8 @@ export interface Update {
 }
 
 export interface CompatibilityCheck {
-  id: string;
-  deviceId: string;
+  id: string | number;
+  deviceId: string | number;
   ramUpgrade: boolean;
   ssdUpgrade: boolean;
   osUpgrade: boolean;
