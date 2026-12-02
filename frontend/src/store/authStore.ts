@@ -17,7 +17,7 @@ export const useAuthStore = create<AuthState>()(
       login: (user, token) => set({ user, token }),
       logout: () => set({ user: null, token: null }),
     }),
-    { 
+    {
       name: 'revtek-auth',
       partialize: (state) => ({ user: state.user, token: state.token }),
     },

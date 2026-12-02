@@ -61,7 +61,10 @@ export function LoginPage() {
     
     try {
       const user = authService.login(data.email, data.password);
-      loginStore.login({ id: user.id, fullName: user.fullName, email: user.email, role: user.role, active: true }, 'fake-jwt-token-123');
+      loginStore.login(
+        { id: user.id, fullName: user.fullName, email: user.email, role: user.role as any, active: true },
+        'fake-jwt-token-123'
+      );
       logsService.register(data.email, 'ingreso');
       navigate('/app/dashboard');
     } catch (error: any) {

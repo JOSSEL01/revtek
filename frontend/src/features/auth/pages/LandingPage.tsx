@@ -1,14 +1,64 @@
+import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Monitor, Smartphone, Laptop, Wrench, HardDrive, FileText, BarChart3, Users, Terminal, Cpu } from 'lucide-react';
+import {
+  Monitor,
+  Smartphone,
+  Laptop,
+  Wrench,
+  HardDrive,
+  FileText,
+  BarChart3,
+  Users,
+  Terminal,
+  Cpu,
+  Globe,
+  Send,
+  X,
+  CheckCircle2,
+} from 'lucide-react';
 
 export const LandingPage = () => {
   const navigate = useNavigate();
+  const [isRemoteModalOpen, setIsRemoteModalOpen] = useState(false);
+  const [remoteSubmitted, setRemoteSubmitted] = useState(false);
+  const [remoteError, setRemoteError] = useState('');
+  const [remoteForm, setRemoteForm] = useState({
+    name: '',
+    email: '',
+    country: '',
+    deviceType: 'Laptop',
+    summary: '',
+  });
+
+  const handleRemoteSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanEmail = remoteForm.email.trim().toLowerCase();
+    if (!/^[^\s@]+@gmail\.com$/i.test(cleanEmail)) {
+      setRemoteError('Usa un correo @gmail.com válido para recibir respuesta.');
+      return;
+    }
+    setRemoteError('');
+    setRemoteSubmitted(true);
+  };
+
+  const resetRemoteModal = () => {
+    setIsRemoteModalOpen(false);
+    setRemoteSubmitted(false);
+    setRemoteError('');
+    setRemoteForm({
+      name: '',
+      email: '',
+      country: '',
+      deviceType: 'Laptop',
+      summary: '',
+    });
+  };
 
   return (
     <div className="min-h-dvh flex flex-col bg-[#0a0a0a] font-mono text-[#00ff9d] overflow-x-clip">
       
       {/* NAVBAR Estilo Terminal */}
-      <nav className="bg-[#121212] border-b border-[#2a2a2a] py-3 sm:py-4 px-4 sm:px-6 md:px-12 flex justify-between items-center gap-2 sticky top-0 z-50">
+      <nav className="bg-[#121212] border-b border-[#2a2a2a] py-3 sm:py-4 px-4 sm:px-6 md:px-12 flex justify-between items-center gap-2 sticky top-0 z-40">
         <div className="flex items-center gap-2 sm:gap-3 cursor-pointer group min-w-0" onClick={() => navigate('/')}>
           <Terminal className="text-[#00ff9d] h-5 w-5 sm:h-6 sm:w-6 shrink-0" />
           <span className="text-sm sm:text-xl md:text-2xl font-bold tracking-tighter uppercase group-hover:text-white transition-colors truncate">
@@ -48,6 +98,13 @@ export const LandingPage = () => {
             >
               <Terminal size={16} /> Ejecutar_ayuda
             </a>
+            <button
+              type="button"
+              onClick={() => setIsRemoteModalOpen(true)}
+              className="btn-secondary text-xs sm:text-sm px-4 sm:px-5 py-2.5 sm:py-3"
+            >
+              <Globe size={16} className="text-[#00b8ff] shrink-0" /> Solicitud_remota
+            </button>
           </div>
         </div>
 
@@ -119,8 +176,148 @@ export const LandingPage = () => {
               <p className="text-slate-400 text-xs sm:text-sm font-sans leading-relaxed">Visualiza gráficos de rendimiento y tendencias de tu negocio.</p>
             </div>
           </div>
+
+          {/* BLOQUE INFERIOR: ATENCIÓN REMOTA / CUENTAS @GMAIL.COM */}
+          <div className="mt-8 sm:mt-10 p-5 sm:p-6 bg-[#121212] rounded-lg border border-[#2a2a2a] flex flex-col lg:flex-row lg:items-center justify-between gap-5 min-w-0">
+            <div className="space-y-1.5 min-w-0">
+              <p className="text-xs text-[#00b8ff] font-bold uppercase tracking-wider">
+                // Atención a distancia y cuentas externas (@gmail.com)
+              </p>
+              <h3 className="text-base sm:text-lg font-bold text-white">
+                ¿Estás en otro país o no puedes venir en persona?
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-400 font-sans max-w-2xl">
+                Envía una consulta rápida con datos básicos de tu equipo o regístrate con una cuenta <strong className="text-slate-200">@gmail.com</strong> para tener acceso de usuario sin datos presenciales obligatorios.
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsRemoteModalOpen(true)}
+                className="btn-secondary text-xs sm:text-sm"
+              >
+                <Globe size={16} className="text-[#00b8ff] shrink-0" /> Enviar consulta rápida
+              </button>
+              <Link to="/register" className="btn-primary text-xs sm:text-sm">
+                Registrar @gmail.com
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
+
+      {/* MODAL DE SOLICITUD REMOTA / FUERA DEL PAÍS */}
+      {isRemoteModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm">
+          <div className="bg-[#121212] border border-[#2a2a2a] rounded-md shadow-2xl w-full max-w-md p-5 sm:p-6 relative max-h-[90dvh] overflow-y-auto min-w-0">
+            <button
+              type="button"
+              onClick={resetRemoteModal}
+              className="p-2 absolute top-3 right-3 text-slate-400 hover:text-white"
+              aria-label="Cerrar ventana"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <h2 className="text-base sm:text-xl font-bold text-white mb-1 pr-8 flex items-center gap-2">
+              <Globe className="text-[#00b8ff] shrink-0" size={20} />
+              <span className="truncate">Soporte Remoto / Otro País</span>
+            </h2>
+            <p className="text-xs text-slate-400 mb-5 font-sans">
+              Solo necesitas indicar datos básicos para orientarte o preparar tu caso a distancia.
+            </p>
+
+            {remoteSubmitted ? (
+              <div className="space-y-4 text-center py-2">
+                <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-md text-xs sm:text-sm text-slate-200 space-y-2">
+                  <CheckCircle2 className="h-7 w-7 text-[#00ff9d] mx-auto" />
+                  <p className="font-bold text-[#00ff9d]">Solicitud remota registrada</p>
+                  <p className="font-sans text-slate-300">
+                    Gracias, <span className="font-bold">{remoteForm.name}</span> ({remoteForm.country || 'Internacional'}). Revisaremos tu consulta sobre tu <span className="font-bold">{remoteForm.deviceType}</span>.
+                  </p>
+                </div>
+                <button type="button" onClick={resetRemoteModal} className="btn-primary w-full">
+                  Listo
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleRemoteSubmit} className="space-y-4">
+                <div>
+                  <label className="form-label">Nombre o Alias</label>
+                  <input
+                    required
+                    className="input-field"
+                    placeholder="Ej. Carlos / Usuario remoto"
+                    value={remoteForm.name}
+                    onChange={e => setRemoteForm({ ...remoteForm, name: e.target.value })}
+                  />
+                </div>
+
+                <div>
+                  <label className="form-label">Correo (@gmail.com)</label>
+                  <input
+                    required
+                    type="email"
+                    className="input-field"
+                    placeholder="ejemplo@gmail.com"
+                    value={remoteForm.email}
+                    onChange={e => setRemoteForm({ ...remoteForm, email: e.target.value })}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="form-label">País / Ciudad</label>
+                    <input
+                      className="input-field"
+                      placeholder="Ej. Perú, Chile, Remoto"
+                      value={remoteForm.country}
+                      onChange={e => setRemoteForm({ ...remoteForm, country: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="form-label">Tipo de Equipo</label>
+                    <select
+                      className="input-field"
+                      value={remoteForm.deviceType}
+                      onChange={e => setRemoteForm({ ...remoteForm, deviceType: e.target.value })}
+                    >
+                      <option value="Laptop">Laptop</option>
+                      <option value="PC">PC de Escritorio</option>
+                      <option value="Celular">Celular</option>
+                      <option value="Tablet">Tablet</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="form-label">Detalle breve del problema o mejora</label>
+                  <textarea
+                    required
+                    rows={3}
+                    className="input-field min-h-[84px]"
+                    placeholder="Describe brevemente qué ocurre o qué necesitas..."
+                    value={remoteForm.summary}
+                    onChange={e => setRemoteForm({ ...remoteForm, summary: e.target.value })}
+                  />
+                </div>
+
+                {remoteError && <p className="text-red-400 text-xs">{remoteError}</p>}
+
+                <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-3 border-t border-[#2a2a2a]">
+                  <button type="button" onClick={resetRemoteModal} className="btn-secondary w-full sm:w-auto">
+                    Cancelar
+                  </button>
+                  <button type="submit" className="btn-primary w-full sm:w-auto">
+                    <Send size={15} /> Enviar consulta
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* FOOTER */}
       <footer className="bg-[#121212] border-t border-[#2a2a2a] py-6 px-4 text-center mt-auto">
