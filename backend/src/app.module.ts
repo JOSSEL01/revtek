@@ -15,11 +15,11 @@ import { EstadisticasReportesModule } from './estadisticas-reportes/estadisticas
   imports: [
     TypeOrmModule.forRoot({
       type: 'mysql',
-      host: 'localhost',
-      port: 3306,
-      database: 'revtek_db',
-      username: 'root',
-      password: '',
+      host: process.env.MYSQLHOST || process.env.DB_HOST || 'localhost',
+      port: Number(process.env.MYSQLPORT || process.env.DB_PORT || 3306),
+      database: process.env.MYSQLDATABASE || process.env.DB_DATABASE || 'revtek_db',
+      username: process.env.MYSQLUSER || process.env.DB_USERNAME || 'root',
+      password: process.env.MYSQLPASSWORD ?? process.env.DB_PASSWORD ?? '',
       autoLoadEntities: true,
       synchronize: true,
     }),
