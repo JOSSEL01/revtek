@@ -9,12 +9,19 @@ import { authService } from '../authService';
 
 const registerSchema = z.object({
   fullName: z.string().min(3, 'El nombre es muy corto'),
-  email: z.string().email('Correo inválido'),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email('Correo inválido')
+    .refine((val) => /^[^\s@]+@gmail\.com$/i.test(val), {
+      message: 'Solo se permiten correos @gmail.com',
+    }),
   password: z.string().min(8, 'Mínimo 8 caracteres'),
-  confirmPassword: z.string()
+  confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
-  message: "Las contraseñas no coinciden",
-  path: ["confirmPassword"],
+  message: 'Las contraseñas no coinciden',
+  path: ['confirmPassword'],
 });
 
 type RegisterForm = z.infer<typeof registerSchema>;
@@ -31,9 +38,9 @@ export function RegisterPage() {
   const onSubmit = (data: RegisterForm) => {
     try {
       authService.register({
-        fullName: data.fullName,
-        email: data.email,
-        password: data.password
+        fullName: data.fullName.trim(),
+        email: data.email.trim().toLowerCase(),
+        password: data.password,
       });
       alert('¡Usuario registrado con éxito! Ahora puedes iniciar sesión.');
       navigate('/login');
@@ -43,17 +50,17 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex bg-[#0a0a0a] font-mono text-slate-300">
+    <div className="min-h-dvh flex bg-[#0a0a0a] font-mono text-slate-300 overflow-x-clip">
       
       {/* Panel Lateral Izquierdo */}
-      <div className="hidden md:flex flex-col w-1/3 bg-[#121212] border-r border-[#2a2a2a] p-12 justify-between relative overflow-hidden">
+      <div className="hidden lg:flex flex-col w-1/3 shrink-0 bg-[#121212] border-r border-[#2a2a2a] p-10 xl:p-12 justify-between relative overflow-hidden">
         <div className="relative z-10">
           <div className="flex items-center gap-3 text-xl font-bold text-white mb-12">
-            <Terminal size={28} className="text-[#00ff9d]" /> REVTEK.SYS
+            <Terminal size={28} className="text-[#00ff9d] shrink-0" /> REVTEK.SYS
           </div>
           <h2 className="text-3xl font-light text-white mb-4 leading-tight">Nueva<br/>Instalación</h2>
           <p className="text-slate-400 text-sm leading-relaxed max-w-xs font-sans">
-            Configurando un nuevo entorno de usuario. Por favor, introduzca los parámetros requeridos para el registro en el sistema.
+            Configurando un nuevo entorno de usuario. Registra tu cuenta utilizando un correo @gmail.com.
           </p>
         </div>
 
@@ -66,40 +73,42 @@ export function RegisterPage() {
       </div>
 
       {/* Área del Formulario */}
-      <div className="w-full md:w-2/3 flex items-center justify-center p-6 relative">
-        <Link to="/login" className="absolute top-8 right-8 text-slate-500 hover:text-[#00ff9d] flex items-center text-sm transition-colors">
-          <ArrowLeft size={16} className="mr-2" /> cd ../login
-        </Link>
+      <div className="w-full lg:w-2/3 flex flex-col justify-center items-center px-4 py-6 sm:p-6 md:p-10 relative min-w-0">
+        <div className="w-full max-w-md flex justify-end mb-4">
+          <Link to="/login" className="text-slate-400 hover:text-[#00ff9d] flex items-center text-xs sm:text-sm transition-colors py-1">
+            <ArrowLeft size={16} className="mr-1.5 shrink-0" /> cd ../login
+          </Link>
+        </div>
 
-        <div className="w-full max-w-md bg-[#121212] p-8 rounded-lg shadow-2xl border border-[#2a2a2a]">
-          <div className="mb-8 border-b border-[#2a2a2a] pb-4">
-            <h1 className="text-xl text-white font-bold flex items-center gap-2">
-              <UserPlus size={20} className="text-[#00ff9d]" /> ./register.sh
+        <div className="w-full max-w-md bg-[#121212] p-5 sm:p-8 rounded-lg shadow-2xl border border-[#2a2a2a] min-w-0">
+          <div className="mb-6 sm:mb-8 border-b border-[#2a2a2a] pb-4">
+            <h1 className="text-lg sm:text-xl text-white font-bold flex items-center gap-2">
+              <UserPlus size={20} className="text-[#00ff9d] shrink-0" /> ./register.sh
             </h1>
-            <p className="text-xs text-slate-500 mt-2">Complete el formulario para crear una cuenta en el sistema.</p>
+            <p className="text-xs text-slate-400 mt-2">Complete el formulario con un correo @gmail.com para crear su cuenta.</p>
           </div>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 sm:space-y-5">
             <div>
               <label className="block text-xs font-bold text-[#00ff9d] mb-1.5 uppercase">Nombre Completo</label>
               <input 
                 type="text" 
-                className="w-full bg-[#1a1a1a] border border-[#2a2a2a] text-white px-4 py-2.5 rounded focus:border-[#00ff9d] outline-none transition-all font-sans text-sm" 
+                className="w-full min-w-0 min-h-[42px] bg-[#1a1a1a] border border-[#2a2a2a] text-white px-3.5 py-2.5 rounded focus:border-[#00ff9d] outline-none transition-all font-sans text-sm" 
                 placeholder="Ej. Juan Pérez" 
                 {...register('fullName')} 
               />
-              {errors.fullName && <p className="text-red-400 text-xs mt-1.5 flex items-center gap-1"><ShieldAlert size={12}/> {errors.fullName.message}</p>}
+              {errors.fullName && <p className="text-red-400 text-xs mt-1.5 flex items-center gap-1"><ShieldAlert size={12} className="shrink-0"/> {errors.fullName.message}</p>}
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#00ff9d] mb-1.5 uppercase">Correo Electrónico</label>
+              <label className="block text-xs font-bold text-[#00ff9d] mb-1.5 uppercase">Correo Electrónico (@gmail.com)</label>
               <input 
                 type="email" 
-                className="w-full bg-[#1a1a1a] border border-[#2a2a2a] text-white px-4 py-2.5 rounded focus:border-[#00ff9d] outline-none transition-all font-sans text-sm" 
-                placeholder="tu@correo.com" 
+                className="w-full min-w-0 min-h-[42px] bg-[#1a1a1a] border border-[#2a2a2a] text-white px-3.5 py-2.5 rounded focus:border-[#00ff9d] outline-none transition-all font-sans text-sm" 
+                placeholder="tuusuario@gmail.com" 
                 {...register('email')} 
               />
-              {errors.email && <p className="text-red-400 text-xs mt-1.5 flex items-center gap-1"><ShieldAlert size={12}/> {errors.email.message}</p>}
+              {errors.email && <p className="text-red-400 text-xs mt-1.5 flex items-center gap-1"><ShieldAlert size={12} className="shrink-0"/> {errors.email.message}</p>}
             </div>
 
             <div>
@@ -107,36 +116,41 @@ export function RegisterPage() {
               <div className="relative">
                 <input 
                   type={showPass ? 'text' : 'password'} 
-                  className="w-full bg-[#1a1a1a] border border-[#2a2a2a] text-white px-4 py-2.5 rounded focus:border-[#00ff9d] outline-none transition-all font-sans text-sm pr-10" 
+                  className="w-full min-w-0 min-h-[42px] bg-[#1a1a1a] border border-[#2a2a2a] text-white px-3.5 py-2.5 rounded focus:border-[#00ff9d] outline-none transition-all font-sans text-sm pr-10" 
                   placeholder="••••••••" 
                   {...register('password', {
                     onChange: (e) => setPasswordValue(e.target.value)
                   })} 
                 />
-                <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#00ff9d]">
+                <button
+                  type="button"
+                  onClick={() => setShowPass(!showPass)}
+                  className="p-2 absolute right-1 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#00ff9d]"
+                  aria-label="Mostrar u ocultar contraseña"
+                >
                   {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
               <PasswordStrength password={passwordValue} />
-              {errors.password && <p className="text-red-400 text-xs mt-1.5 flex items-center gap-1"><ShieldAlert size={12}/> {errors.password.message}</p>}
+              {errors.password && <p className="text-red-400 text-xs mt-1.5 flex items-center gap-1"><ShieldAlert size={12} className="shrink-0"/> {errors.password.message}</p>}
             </div>
 
             <div>
               <label className="block text-xs font-bold text-[#00ff9d] mb-1.5 uppercase">Confirmar Contraseña</label>
               <input 
                 type="password" 
-                className="w-full bg-[#1a1a1a] border border-[#2a2a2a] text-white px-4 py-2.5 rounded focus:border-[#00ff9d] outline-none transition-all font-sans text-sm" 
+                className="w-full min-w-0 min-h-[42px] bg-[#1a1a1a] border border-[#2a2a2a] text-white px-3.5 py-2.5 rounded focus:border-[#00ff9d] outline-none transition-all font-sans text-sm" 
                 placeholder="••••••••" 
                 {...register('confirmPassword')} 
               />
-              {errors.confirmPassword && <p className="text-red-400 text-xs mt-1.5 flex items-center gap-1"><ShieldAlert size={12}/> {errors.confirmPassword.message}</p>}
+              {errors.confirmPassword && <p className="text-red-400 text-xs mt-1.5 flex items-center gap-1"><ShieldAlert size={12} className="shrink-0"/> {errors.confirmPassword.message}</p>}
             </div>
 
             <button 
               type="submit" 
-              className="w-full mt-8 bg-[#00ff9d] hover:bg-[#00cc7d] text-black py-3 rounded font-bold text-sm tracking-wide transition-all shadow-lg flex justify-center items-center gap-2"
+              className="btn-primary w-full mt-6 sm:mt-8"
             >
-              <CheckCircle2 size={18} /> CREAR CUENTA
+              <CheckCircle2 size={18} className="shrink-0" /> CREAR CUENTA
             </button>
           </form>
         </div>
