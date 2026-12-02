@@ -8,23 +8,40 @@ interface ConfirmModalProps {
   message?: string;
 }
 
-export function ConfirmModal({ isOpen, onClose, onConfirm, title = '¿Estás seguro?', message = 'Esta acción no se puede deshacer.' }: ConfirmModalProps) {
+export function ConfirmModal({
+  isOpen,
+  onClose,
+  onConfirm,
+  title = '¿Estás seguro?',
+  message = 'Esta acción no se puede deshacer.',
+}: ConfirmModalProps) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-sm p-6 text-center transform transition-all">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-100 mb-4">
-          <AlertTriangle className="h-7 w-7 text-red-600" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm font-mono">
+      <div className="bg-[#121212] border border-[#2a2a2a] rounded-md shadow-2xl w-full max-w-sm p-5 sm:p-6 text-center max-h-[90dvh] overflow-y-auto min-w-0">
+        <div className="mx-auto flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-red-500/10 border border-red-500/30 mb-4 shrink-0">
+          <AlertTriangle className="h-6 w-6 sm:h-7 sm:w-7 text-red-400" />
         </div>
-        <h3 className="text-lg font-bold text-slate-800 mb-2">{title}</h3>
-        <p className="text-sm text-slate-500 mb-6">{message}</p>
+        <h3 className="text-base sm:text-lg font-bold text-white mb-2 break-words">{title}</h3>
+        <p className="text-xs sm:text-sm text-slate-400 mb-6 break-words">{message}</p>
         
-        <div className="flex gap-3">
-          <button onClick={onClose} className="flex-1 px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+        <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="btn-secondary flex-1"
+          >
             Cancelar
           </button>
-          <button onClick={() => { onConfirm(); onClose(); }} className="flex-1 px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition">
+          <button
+            type="button"
+            onClick={() => {
+              onConfirm();
+              onClose();
+            }}
+            className="flex-1 min-h-[42px] px-4 py-2 text-xs sm:text-sm font-bold text-white bg-red-600/90 hover:bg-red-500 border border-red-500/40 rounded-md transition"
+          >
             Sí, eliminar
           </button>
         </div>
