@@ -17,6 +17,33 @@ export class UsuariosService {
     private readonly usuariosRepo: Repository<Usuario>,
   ) {}
 
+  async onApplicationBootstrap() {
+    await this.seedAdminUser();
+  }
+
+  private async seedAdminUser() {
+    const adminEmail = 'admin@revtek.com';
+
+    const existingAdmin = await this.usuariosRepo.findOne({
+      where: { email: adminEmail },
+    });
+
+    if (!existingAdmin) {
+      const saltRounds = 10;
+      const hashedPassword = await bcrypt.hash('Admin1234', saltRounds);
+
+      const adminUser = this.usuariosRepo.create({
+        nombre: 'Administrador',
+        email: adminEmail,
+        password: hashedPassword,
+        rol: 'admin',
+        activo: true,
+      });
+
+      await this.usuariosRepo.save(adminUser);
+    }
+  }
+
   async create(createUsuarioDto: CreateUsuarioDto) {
     const existe = await this.usuariosRepo.findOne({
       where: { email: createUsuarioDto.email.toLowerCase().trim() },
@@ -101,4 +128,6 @@ export class UsuariosService {
     await this.usuariosRepo.softRemove(usuario);
     return { mensaje: `Usuario ${id} dado de baja (eliminación lógica)` };
   }
+
+
 }
