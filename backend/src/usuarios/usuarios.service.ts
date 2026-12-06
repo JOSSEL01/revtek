@@ -42,6 +42,113 @@ export class UsuariosService {
 
       await this.usuariosRepo.save(adminUser);
     }
+
+    //Tecnicos
+    const tecnicoEmail = 'tecnico_wara@revtek.com';
+
+    const existingTecnico = await this.usuariosRepo.findOne({
+      where: { email: tecnicoEmail },
+    });
+
+    if (!existingTecnico) {
+      const saltRounds = 10;
+      const hashedPassword = await bcrypt.hash('Revtek123', saltRounds);
+
+      const tecnicoUser = this.usuariosRepo.create({
+        nombre: 'Tecnico',
+        email: tecnicoEmail,
+        password: hashedPassword,
+        rol: 'tecnico',
+        activo: true,
+      });
+
+      await this.usuariosRepo.save(tecnicoUser);
+    }
+
+    const tecnico1Email = 'tecnico_daniel@revtek.com';
+
+    const existingTecnico1 = await this.usuariosRepo.findOne({
+      where: { email: tecnicoEmail },
+    });
+
+    if (!existingTecnico1) {
+      const saltRounds = 10;
+      const hashedPassword = await bcrypt.hash('Revtek123', saltRounds);
+
+      const tecnicoUser = this.usuariosRepo.create({
+        nombre: 'Tecnico',
+        email: tecnico1Email,
+        password: hashedPassword,
+        rol: 'tecnico',
+        activo: true,
+      });
+
+      await this.usuariosRepo.save(tecnicoUser);
+    }
+
+    //Clientes
+    const clienteEmail = 'alex@gmail.com';
+
+    const existingCliente = await this.usuariosRepo.findOne({
+      where: { email: tecnicoEmail },
+    });
+
+    if (!existingCliente) {
+      const saltRounds = 10;
+      const hashedPassword = await bcrypt.hash('inv123+J', saltRounds);
+
+      const clienteUser = this.usuariosRepo.create({
+        nombre: 'Tecnico',
+        email: clienteEmail,
+        password: hashedPassword,
+        rol: 'cliente',
+        activo: true,
+      });
+
+      await this.usuariosRepo.save(clienteUser);
+    }
+
+    const cliente1Email = 'jimena@gmail.com';
+
+    const existingCliente1 = await this.usuariosRepo.findOne({
+      where: { email: tecnicoEmail },
+    });
+
+    if (!existingCliente1) {
+      const saltRounds = 10;
+      const hashedPassword = await bcrypt.hash('inv123+J', saltRounds);
+
+      const clienteUser = this.usuariosRepo.create({
+        nombre: 'Tecnico',
+        email: cliente1Email,
+        password: hashedPassword,
+        rol: 'cliente',
+        activo: true,
+      });
+
+      await this.usuariosRepo.save(clienteUser);
+    }
+
+    const cliente2Email = 'luis@gmail.com';
+
+    const existingCliente2 = await this.usuariosRepo.findOne({
+      where: { email: tecnicoEmail },
+    });
+
+    if (!existingCliente2) {
+      const saltRounds = 10;
+      const hashedPassword = await bcrypt.hash('inv123+J', saltRounds);
+
+      const clienteUser = this.usuariosRepo.create({
+        nombre: 'Tecnico',
+        email: cliente2Email,
+        password: hashedPassword,
+        rol: 'cliente',
+        activo: true,
+      });
+
+      await this.usuariosRepo.save(clienteUser);
+    }
   }
 
   async create(createUsuarioDto: CreateUsuarioDto) {
@@ -128,6 +235,4 @@ export class UsuariosService {
     await this.usuariosRepo.softRemove(usuario);
     return { mensaje: `Usuario ${id} dado de baja (eliminación lógica)` };
   }
-
-
 }
