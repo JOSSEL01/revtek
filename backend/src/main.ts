@@ -28,7 +28,7 @@ async function bootstrap() {
 
   const port = process.env.PORT || 3001;
   await app.listen(port, '0.0.0.0');
-  console.log('Servidor corriendo en http://localhost:${port}');
-  console.log('Swagger disponible en http://localhost:${port}/api/docs');
+  console.log(`Servidor corriendo en http://localhost:${port}`);
+  console.log(`Swagger disponible en http://localhost:${port}/api/docs`);
 }
 bootstrap();

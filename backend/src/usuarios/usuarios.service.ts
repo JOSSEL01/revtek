@@ -2,6 +2,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  OnApplicationBootstrap,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -11,7 +12,7 @@ import { CreateUsuarioDto } from './dto/create-usuario.dto';
 import { UpdateUsuarioDto } from './dto/update-usuario.dto';
 
 @Injectable()
-export class UsuariosService {
+export class UsuariosService implements OnApplicationBootstrap {
   constructor(
     @InjectRepository(Usuario)
     private readonly usuariosRepo: Repository<Usuario>,
@@ -22,16 +23,16 @@ export class UsuariosService {
   }
 
   private async seedAdminUser() {
-    const adminEmail = 'admin@revtek.com';
+    const saltRounds = 10;
 
+    //Administrador
+    const adminEmail = 'admin@revtek.com';
     const existingAdmin = await this.usuariosRepo.findOne({
       where: { email: adminEmail },
     });
 
     if (!existingAdmin) {
-      const saltRounds = 10;
       const hashedPassword = await bcrypt.hash('Admin1234', saltRounds);
-
       const adminUser = this.usuariosRepo.create({
         nombre: 'Administrador',
         email: adminEmail,
@@ -39,115 +40,94 @@ export class UsuariosService {
         rol: 'admin',
         activo: true,
       });
-
       await this.usuariosRepo.save(adminUser);
     }
 
     //Tecnicos
     const tecnicoEmail = 'tecnico_wara@revtek.com';
-
     const existingTecnico = await this.usuariosRepo.findOne({
       where: { email: tecnicoEmail },
     });
 
     if (!existingTecnico) {
-      const saltRounds = 10;
       const hashedPassword = await bcrypt.hash('Revtek123', saltRounds);
-
       const tecnicoUser = this.usuariosRepo.create({
-        nombre: 'Tecnico',
+        nombre: 'Wara',
         email: tecnicoEmail,
         password: hashedPassword,
         rol: 'tecnico',
         activo: true,
       });
-
       await this.usuariosRepo.save(tecnicoUser);
     }
 
     const tecnico1Email = 'tecnico_daniel@revtek.com';
-
     const existingTecnico1 = await this.usuariosRepo.findOne({
-      where: { email: tecnicoEmail },
+      where: { email: tecnico1Email },
     });
 
     if (!existingTecnico1) {
-      const saltRounds = 10;
       const hashedPassword = await bcrypt.hash('Revtek123', saltRounds);
-
-      const tecnicoUser = this.usuariosRepo.create({
-        nombre: 'Tecnico',
+      const tecnico1User = this.usuariosRepo.create({
+        nombre: 'Daniel',
         email: tecnico1Email,
         password: hashedPassword,
         rol: 'tecnico',
         activo: true,
       });
-
-      await this.usuariosRepo.save(tecnicoUser);
+      await this.usuariosRepo.save(tecnico1User);
     }
 
     //Clientes
     const clienteEmail = 'alex@gmail.com';
-
     const existingCliente = await this.usuariosRepo.findOne({
-      where: { email: tecnicoEmail },
+      where: { email: clienteEmail },
     });
 
     if (!existingCliente) {
-      const saltRounds = 10;
       const hashedPassword = await bcrypt.hash('inv123+J', saltRounds);
-
       const clienteUser = this.usuariosRepo.create({
-        nombre: 'Tecnico',
+        nombre: 'Alex',
         email: clienteEmail,
         password: hashedPassword,
         rol: 'cliente',
         activo: true,
       });
-
       await this.usuariosRepo.save(clienteUser);
     }
 
     const cliente1Email = 'jimena@gmail.com';
-
     const existingCliente1 = await this.usuariosRepo.findOne({
-      where: { email: tecnicoEmail },
+      where: { email: cliente1Email },
     });
 
     if (!existingCliente1) {
-      const saltRounds = 10;
       const hashedPassword = await bcrypt.hash('inv123+J', saltRounds);
-
-      const clienteUser = this.usuariosRepo.create({
-        nombre: 'Tecnico',
+      const cliente1User = this.usuariosRepo.create({
+        nombre: 'Jimena',
         email: cliente1Email,
         password: hashedPassword,
         rol: 'cliente',
         activo: true,
       });
-
-      await this.usuariosRepo.save(clienteUser);
+      await this.usuariosRepo.save(cliente1User);
     }
 
     const cliente2Email = 'luis@gmail.com';
-
     const existingCliente2 = await this.usuariosRepo.findOne({
-      where: { email: tecnicoEmail },
+      where: { email: cliente2Email },
     });
 
     if (!existingCliente2) {
-      const saltRounds = 10;
       const hashedPassword = await bcrypt.hash('inv123+J', saltRounds);
-
-      const clienteUser = this.usuariosRepo.create({
-        nombre: 'Tecnico',
+      const cliente2User = this.usuariosRepo.create({
+        nombre: 'Luis',
         email: cliente2Email,
         password: hashedPassword,
         rol: 'cliente',
         activo: true,
       });
-
-      await this.usuariosRepo.save(clienteUser);
+      await this.usuariosRepo.save(cliente2User);
     }
   }
 
