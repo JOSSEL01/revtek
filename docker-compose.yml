@@ -25,7 +25,12 @@ services:
     container_name: nestjs_backend
     restart: always
     environment:
+      PORT: "3001"
       MYSQLHOST: database
+      MYSQLPORT: "3306"
+      MYSQLDATABASE: revtek_db
+      MYSQLUSER: root
+      MYSQLPASSWORD: ""
     ports:
       - "3001:3001"
     depends_on:
@@ -38,6 +43,8 @@ services:
       dockerfile: Dockerfile
     container_name: app_react
     restart: always
+    environment:
+      VITE_API_URL: http://localhost:3001
     ports:
       - "5173:5173"
     depends_on:
