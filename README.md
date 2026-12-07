@@ -64,7 +64,7 @@ Revtek está dividido en tres capas desacopladas que funcionan de manera consist
   * **`cliente`:** Cuenta creada mediante el flujo de registro público de clientes.
 
 * **Gestión Completa (CRUD) y Auditoría:**
-  * Administración de **Clientes**, **Equipos**, **Servicios**, **Actualizaciones**, **Limpieza**, **Compatibilidad**, **Usuarios** y **Logs** con eliminación lógica.
+  * Administración de **Clientes**, **Equipos**, **Servicios**, **Actualizaciones**, **Limpieza**, **Compatibilidad**, **Usuarios** y **Logs** con eliminación lógica (`deleted` / `deletedAt`).
   * Exportación de reportes en PDF y gráficos estadísticos en tiempo real.
 
 ## 📂 Estructura del Proyecto
@@ -96,8 +96,6 @@ revtek/
 └── README.md
 ```
 
----
-
 ## 🐳 Ejecución Local con Docker Compose
 
 El archivo `docker-compose.yml` levanta de forma coordinada tres contenedores: `app_mariadb` (MariaDB), `nestjs_backend` (puerto `3001`) y `app_react` (puerto `5173`).
@@ -105,27 +103,30 @@ El archivo `docker-compose.yml` levanta de forma coordinada tres contenedores: `
 ### Comandos en orden
 
 1. **Construir las imágenes desde cero sin caché:**
+
    ```bash
    docker compose build --no-cache
    ```
 
 2. **Levantar los servicios recreando contenedores y visualizando enlaces:**
+
    ```bash
    docker compose up --force-recreate
    ```
+
    *(Opcional en segundo plano: `docker compose up -d --build` y revisar estado con `docker compose ps`).*
 
 3. **Acceder a los servicios locales:**
+
    * **Frontend Web (React + Vite):** `http://localhost:5173/`
    * **Backend API (NestJS):** `http://localhost:3001`
    * **Documentación Swagger:** `http://localhost:3001/api/docs`
 
 4. **Apagar y limpiar los contenedores cuando finalices:**
+
    ```bash
    docker compose down
    ```
-
----
 
 ## ☸️ Despliegue en Kubernetes (Clúster Local)
 
@@ -135,10 +136,13 @@ El manifiesto `k8s-revtek.yaml` implementa el despliegue completo sobre un clús
 
 1. Tener **Docker Desktop** en ejecución con el clúster de **Kubernetes (`kubeadm`)** creado y activo.
 2. Instalar el cliente de línea de comandos `kubectl` (en Fedora / Linux):
+
    ```bash
    sudo dnf install kubernetes-client
    ```
+
 3. Verificar la instalación y activar el contexto de Docker Desktop:
+
    ```bash
    kubectl version --client
    kubectl config use-context docker-desktop
@@ -158,11 +162,13 @@ docker build -t revtek-frontend:latest ./frontend
 ### 3. Despliegue y Verificación en el Clúster
 
 1. **Aplicar el manifiesto de Kubernetes:**
+
    ```bash
    kubectl apply -f k8s-revtek.yaml
    ```
 
 2. **Verificar que nodos, pods y servicios estén activos:**
+
    ```bash
    kubectl get nodes
    kubectl get pods
@@ -170,11 +176,13 @@ docker build -t revtek-frontend:latest ./frontend
    ```
 
 3. **Inspeccionar los logs del backend para confirmar el arranque y conexión a MariaDB:**
+
    ```bash
    kubectl logs -l app=backend --tail=50
    ```
 
 4. **Acceder a la aplicación desplegada en Kubernetes:**
+
    * **Frontend Web:** `http://localhost:5173`
    * **Backend API:** `http://localhost:3001`
    * **Documentación Swagger:** `http://localhost:3001/api/docs`
@@ -183,7 +191,7 @@ docker build -t revtek-frontend:latest ./frontend
 ### 4. Comandos Útiles de Mantenimiento y Limpieza
 
 ```bash
-# Reiniciar el deployment del backend si se actualiza la imagen
+# Reiniciar el deployment del backend si se actualizó la imagen
 kubectl rollout restart deployment/backend
 
 # Ver logs de la base de datos MariaDB
@@ -192,8 +200,6 @@ kubectl logs -l app=database --tail=50
 # Eliminar todos los recursos desplegados en Kubernetes
 kubectl delete -f k8s-revtek.yaml --ignore-not-found
 ```
-
----
 
 ## ☁️ Despliegue en la Nube (Vercel + Railway)
 
@@ -208,32 +214,35 @@ El código está preparado para ejecutarse simultáneamente en producción sin m
    * En las variables de entorno del proyecto en Vercel se configura `VITE_API_URL` apuntando a la URL pública HTTPS del backend en Railway.
    * Cada actualización subida al repositorio despliega automáticamente tanto el backend en Railway como el frontend en Vercel.
 
----
+## 🔑 Cuenta de Acceso (Administrador)
+
+Para ingresar y administrar todo el sistema (incluyendo la gestión de usuarios, técnicos, clientes, equipos, servicios y reportes):
+
+* **Rol:** `admin`
+* **Correo:** `admin@revtek.com`
+* **Contraseña:** `Admin1234`
 
 ## 📸 Evidencia de Despliegue
 
 > **Nota de organización:** Guarda las capturas dentro de la carpeta `docs/images/` en la raíz del repositorio con los nombres indicados a continuación para que se visualicen automáticamente en GitHub.
 
 ### Clúster Kubernetes en Docker Desktop (`kubeadm`)
+
 ![Clúster Kubernetes en Docker Desktop](docs/images/k8s-cluster-dashboard.png)
 
 ### Estado de Nodos, Pods y Services (`kubectl`)
-![Nodos Pods y Services](docs/images/k8s-nodos-pods-services.png)
+
+![Nodos, Pods y Services en Kubernetes](docs/images/k8s-nodos-pods-services.png)
 
 ### Logs del Backend NestJS en Kubernetes
+
 ![Logs del Backend en Kubernetes](docs/images/k8s-logs-backend.png)
 
 ### Aplicación Web y Swagger en Ejecución
-![Aplicación Web Revtek](docs/images/revtek-web-frontend.png)
-![Swagger API Docs](docs/images/revtek-swagger-docs.png)
 
----
+![Frontend Web Revtek](docs/images/revtek-web-frontend.png)
 
-## 🔑 Gestión de Cuentas y Acceso
-
-* **Administrador inicial:** Configurado en la base de datos con `rol = 'admin'` y contraseña almacenada como hash `bcrypt`.
-* **Técnicos y administradores nuevos:** Se crean desde el módulo interno **Gestión de Usuarios** estando autenticado como administrador (contraseña con al menos una mayúscula, una minúscula y un número).
-* **Clientes:** Se registran a través del formulario de registro público de clientes.
+![Documentación Swagger API](docs/images/revtek-swagger-docs.png)
 
 ## 👨‍💻 Autor
 
