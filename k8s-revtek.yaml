@@ -1,0 +1,197 @@
+# --- PERSISTENT VOLUME FOR MARIADB ---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mariadb-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+# --- MARIADB DEPLOYMENT & SERVICE ---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: database
+  labels:
+    app: database
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: database
+  strategy:
+    type: Recreate # Ensures the old pod releases /var/lib/k8s-mariadb before a new pod starts
+  template:
+    metadata:
+      labels:
+        app: database
+    spec:
+      containers:
+        - name: mariadb
+          image: mariadb:11.4
+          imagePullPolicy: Never # Uses your local image without pulling from Docker Hub
+          args:
+            - "mariadbd"
+            - "--bind-address=0.0.0.0"
+            - "--innodb-buffer-pool-size=128M"
+            - "--innodb-log-file-size=32M"
+            - "--innodb-flush-log-at-trx-commit=0"
+            - "--innodb-doublewrite=0"
+            - "--innodb-flush-method=fsync"
+            - "--innodb-use-native-aio=0"
+            - "--skip-log-bin"
+            - "--skip-name-resolve"
+            - "--max-connect-errors=1000000"
+          env:
+            - name: MARIADB_ALLOW_EMPTY_ROOT_PASSWORD
+              value: "1"
+            - name: MARIADB_ROOT_HOST
+              value: "%"
+            - name: MARIADB_DATABASE
+              value: "revtek_db"
+          ports:
+            - containerPort: 3306
+              name: mysql
+          volumeMounts:
+            - name: mariadb-storage
+              mountPath: /var/lib/mysql
+          startupProbe:
+            exec:
+              command: ["healthcheck.sh", "--connect", "--innodb_initialized"]
+            initialDelaySeconds: 3
+            periodSeconds: 3
+            timeoutSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            exec:
+              command: ["healthcheck.sh", "--connect", "--innodb_initialized"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            exec:
+              command: ["healthcheck.sh", "--connect", "--innodb_initialized"]
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+      volumes:
+        - name: mariadb-storage
+          hostPath:
+            path: /var/lib/k8s-mariadb
+            type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: database # Internal cluster DNS name (MYSQLHOST=database)
+spec:
+  type: LoadBalancer # Binds port 3306 directly to localhost:3306 on Fedora
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: 3306
+      protocol: TCP
+  selector:
+    app: database
+
+---
+# --- NESTJS BACKEND DEPLOYMENT & SERVICE ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      initContainers:
+        - name: wait-for-database
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              until nc -z -w 2 database 3306; do
+                echo "Waiting for MariaDB on database:3306..."
+                sleep 2
+              done
+              echo "MariaDB is ready!"
+      containers:
+        - name: nestjs-backend
+          image: revtek-backend:latest
+          imagePullPolicy: Never # Uses local Docker Desktop image
+          env:
+            - name: PORT
+              value: "3001"
+            - name: MYSQLHOST
+              value: "database"
+            - name: MYSQLPORT
+              value: "3306"
+            - name: MYSQLDATABASE
+              value: "revtek_db"
+            - name: MYSQLUSER
+              value: "root"
+            - name: MYSQLPASSWORD
+              value: ""
+          ports:
+            - containerPort: 3001
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+spec:
+  type: LoadBalancer # Exposes 3001 on localhost for the React browser client
+  ports:
+    - port: 3001
+      targetPort: 3001
+  selector:
+    app: backend
+---
+# --- REACT FRONTEND DEPLOYMENT & SERVICE ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: app-react
+          image: revtek-frontend:latest
+          imagePullPolicy: Never # Uses local Docker Desktop image
+          env:
+            - name: VITE_API_URL
+              value: "http://localhost:3001"
+          ports:
+            - containerPort: 5173
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+spec:
+  type: LoadBalancer # Exposes 5173 on localhost
+  ports:
+    - port: 5173
+      targetPort: 5173
+  selector:
+    app: frontend
