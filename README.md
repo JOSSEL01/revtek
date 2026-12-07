@@ -1,71 +1,66 @@
 # 🛠️ Revtek - Sistema de Gestión de Servicio Técnico
 
-**Revtek** es una aplicación web full-stack diseñada para talleres de servicio técnico. Permite administrar clientes, equipos (PC, laptops, celulares), servicios realizados, actualizaciones, limpieza, compatibilidad, usuarios y registros de actividad, además de generar reportes en PDF y visualizar estadísticas en tiempo real. Su interfaz presenta una estética oscura inspirada en terminales de sistemas operativos (estilo Termux/Linux).
+**Revtek** es una aplicación web full-stack diseñada para talleres de servicio técnico. Permite administrar clientes, equipos (PC, laptops, celulares), servicios realizados, actualizaciones, limpieza, compatibilidad, usuarios y registros de actividad, además de generar reportes en PDF y visualizar estadísticas en tiempo real. Su interfaz presenta una estética oscura inspirada en terminales de sistemas operativos (estilo Termux/Linux) y es completamente adaptable a dispositivos móviles.
 
-## 🎓 Información Académica
+---
+
+## 🎓 Información Académica y Enlaces Principales
 
 * **Estudiante:** José Andrés Mamani Mollericona
 * **Materia:** Desarrollo Web Backend
 * **Proyecto:** Sistema de Gestión de Servicio Técnico (Frontend React + Backend NestJS + MySQL/MariaDB)
 * **Año:** 2026
+* **Repositorio GitHub:** [https://github.com/JOSSEL01/revtek](https://github.com/JOSSEL01/revtek)
+* **Frontend en Producción (Vercel):** `https://revtek.vercel.app` *(actualizar con tu URL exacta de Vercel si difiere)*
+* **Backend API y Swagger en Producción (Railway):** `https://<tu-backend>.up.railway.app` / `https://<tu-backend>.up.railway.app/api/docs`
+
+---
+
+## 📋 Cumplimiento de Requisitos del Proyecto (Rúbrica)
+
+| # | Requisito Solicitado | Implementación en Revtek |
+| :---: | :--- | :--- |
+| **1** | **Objetivo bien definido** | Sistema integral para la gestión operativa de talleres de servicio técnico (clientes, recepción de equipos, diagnósticos, servicios, limpieza, actualizaciones y reportes). |
+| **2** | **Menú de navegación** | Menú lateral responsive (colapsable en móvil) con navegación filtrada dinámicamente según el rol del usuario autenticado (`admin`, `tecnico`, `cliente`). |
+| **3** | **CRUD con eliminación lógica** | Operaciones completas de creación, lectura, edición y eliminación lógica (`deleted` / `deletedAt`) en Clientes, Equipos, Servicios, Usuarios y demás módulos para conservar trazabilidad. |
+| **4** | **Frontend en React** | Desarrollado con **React 18**, **TypeScript**, **Vite**, **Tailwind CSS** y **Zustand**. |
+| **5** | **Backend en NestJS** | API REST modular desarrollada con **NestJS**, **TypeORM** y **MySQL / MariaDB**. |
+| **6** | **Validaciones en campos de entrada** | Validación tanto en formularios del frontend como mediante DTOs y `ValidationPipe` en los endpoints de NestJS. |
+| **7** | **Reporte en PDF** | Exportación de reportes descargables en formato PDF (Clientes, Equipos, Servicios y resúmenes) usando **jsPDF** y **jspdf-autotable**. |
+| **8** | **Gráfico estadístico** | Dashboard con indicadores clave (KPIs) y gráficos estadísticos interactivos construidos con **Recharts**. |
+| **9** | **Validación de contraseña (débil/intermedia/fuerte) y encriptación** | Indicador visual en tiempo real de fortaleza de contraseña (débil, intermedia, fuerte) y almacenamiento encriptado en base de datos mediante **bcrypt**. |
+| **10** | **Autenticación, permisos y CAPTCHA** | Inicio de sesión con validación de credenciales, control de acceso por roles (`admin`, `tecnico`, `cliente`) y **CAPTCHA matemático** obligatorio al ingresar. |
+| **11** | **Bloqueo tras 3 intentos fallidos** | Control de intentos fallidos limitado a **3 intentos**; al superarlo, la cuenta se bloquea temporalmente y vuelve a habilitarse tras cumplir el tiempo de espera. |
+| **12** | **Recuperación de contraseña olvidada** | Flujo de recuperación de contraseña (`/auth/recuperar-password`) que permite restablecer la clave de acceso de forma segura generando un nuevo hash `bcrypt`. |
+| **13** | **Log de acceso (usuario, IP, evento, browser, fecha/hora)** | Módulo de auditoría (`/logs`) que registra automáticamente cada evento de `ingreso` y `salida`, almacenando usuario, dirección IP, navegador (`User-Agent`), fecha y hora exacta. |
+| **14** | **Funcionamiento en dispositivo móvil** | Interfaz *responsive* diseñada con Tailwind CSS con menú adaptable, tablas desplazables y tarjetas optimizadas para pantallas de teléfonos móviles y tablets. |
+| **15** | **Documentación API con Swagger** | Documentación interactiva generada con **Swagger (`@nestjs/swagger`)** disponible en `/api/docs` tanto en local como en producción. |
+| **16** | **Subido a GitHub** | Código fuente completo versionado y publicado en GitHub (`https://github.com/JOSSEL01/revtek`). |
+| **17** | **Desplegado en plataforma gratuita** | Frontend publicado en **Vercel** y Backend + Base de Datos MySQL desplegados en **Railway**. |
+| **18** | **Implementación sobre Docker** | Contenedorización completa con `Dockerfile` para frontend y backend y orquestación mediante `docker-compose.yml` con MariaDB. |
+| **19** | **Implementación sobre Kubernetes** | Despliegue orquestado mediante el manifiesto `k8s-revtek.yaml` sobre un clúster local de Kubernetes (`kubeadm` en Docker Desktop) con `Deployments`, `Services (LoadBalancer)` y sondas de salud. |
+| **20** | **Agente inteligente (Opcional)** | No aplica (punto opcional; base modular preparada en `consultas-remotas` / asistencia técnica). |
+
+---
 
 ## 🏗️ Arquitectura del Sistema
 
-Revtek está dividido en tres capas desacopladas que funcionan de manera consistente tanto en entorno local (Docker / Kubernetes) como en producción en la nube (Vercel + Railway):
+Revtek está dividido en tres capas desacopladas que funcionan de manera consistente tanto en entorno local (**Docker** / **Kubernetes**) como en producción en la nube (**Vercel + Railway**):
 
 1. **Frontend (React + Vite + TypeScript):**
-   * Renderiza la interfaz web responsive estilo terminal.
-   * Consume los endpoints de la API REST mediante el cliente HTTP configurado con `VITE_API_URL` (apuntando a `http://localhost:3001` en local/Kubernetes o a Railway en producción).
-   * Protege rutas según el estado de sesión y el rol del usuario (`admin`, `tecnico`, `cliente`).
-   * Genera reportes descargables en PDF y gráficos estadísticos a partir de los datos del sistema.
+   * Renderiza la interfaz web responsive estilo terminal (desktop y móvil).
+   * Consume los endpoints de la API REST mediante `src/api/api.ts` usando `VITE_API_URL` (`http://localhost:3001` en local/Kubernetes o la URL HTTPS de Railway en Vercel).
+   * Protege rutas según sesión y rol (`admin`, `tecnico`, `cliente`).
 
 2. **Backend (NestJS + TypeORM + Swagger):**
-   * Recibe y valida las peticiones HTTP provenientes del frontend en el puerto `3001`.
-   * Expone documentación interactiva de los endpoints con Swagger en `/api/docs`.
-   * Gestiona la autenticación de usuarios, verificación de contraseñas con `bcrypt`, control de intentos fallidos y autorización por rol.
-   * Lee dinámicamente las variables de entorno (`MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, `MYSQLPASSWORD`) para conectarse sin cambios de código a MariaDB local o a MySQL en Railway.
+   * Expone la API REST en el puerto `3001` y su documentación Swagger en `/api/docs`.
+   * Gestiona autenticación, hash `bcrypt`, bloqueo por 3 intentos, recuperación de contraseña y registro de logs de auditoría (usuario, IP, evento `ingreso`/`salida`, navegador, fecha y hora).
+   * Lee dinámicamente las variables de entorno (`MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, `MYSQLPASSWORD`) en `app.module.ts` para conectarse sin cambios de código a MariaDB local o a MySQL en Railway.
 
 3. **Base de Datos (MySQL / MariaDB):**
-   * Almacena las tablas y registros persistentes del sistema (`revtek_db`).
-   * Guarda contraseñas únicamente como hash `bcrypt` y mantiene el historial de registros y eliminaciones lógicas.
+   * Almacena las entidades del sistema (`revtek_db`) con contraseñas encriptadas con `bcrypt` y borrado lógico.
 
-## 🚀 Tecnologías y Dependencias
-
-### Frontend (`revtek/frontend`)
-
-* **Framework y Lenguaje:** React 18, TypeScript, Vite
-* **Estilos e Iconos:** Tailwind CSS, Lucide React
-* **Navegación y Estado:** React Router v6, Zustand
-* **Gráficos y Reportes:** Recharts, jsPDF, jspdf-autotable
-
-### Backend (`revtek/backend`)
-
-* **Framework:** NestJS (API REST + Swagger)
-* **Persistencia y Base de Datos:** TypeORM, driver de MySQL (`mysql2`), MySQL / MariaDB
-* **Seguridad:** `bcrypt` (hash y comparación de contraseñas), validación de datos y variables de entorno
-
-### Infraestructura, Contenedores y Orquestación
-
-* **Contenedorización:** Docker y Docker Compose (`docker-compose.yml`)
-* **Orquestación:** Kubernetes (`k8s-revtek.yaml`) sobre Docker Desktop (`kubeadm`) y `kubectl`
-* **Despliegue en la Nube:** Vercel (Frontend) + Railway (Backend NestJS y MySQL)
-
-## ✨ Características Principales
-
-* **Autenticación y Seguridad:**
-  * Inicio de sesión conectado al backend con verificación de credenciales frente al hash `bcrypt`.
-  * CAPTCHA matemático en el formulario de acceso.
-  * Control de intentos fallidos y bloqueo temporal de cuenta tras alcanzar el límite de intentos.
-  * Validación de complejidad de contraseña (requiere al menos una mayúscula, una minúscula y un número).
-
-* **Control de Roles (`admin`, `tecnico`, `cliente`):**
-  * **`admin`:** Acceso administrativo completo, incluyendo el módulo **Gestión de Usuarios** para crear, editar y administrar cuentas de técnicos y administradores.
-  * **`tecnico`:** Acceso operativo para gestionar la atención, equipos y servicios del taller según los permisos del rol.
-  * **`cliente`:** Cuenta creada mediante el flujo de registro público de clientes.
-
-* **Gestión Completa (CRUD) y Auditoría:**
-  * Administración de **Clientes**, **Equipos**, **Servicios**, **Actualizaciones**, **Limpieza**, **Compatibilidad**, **Usuarios** y **Logs** con eliminación lógica (`deleted` / `deletedAt`).
-  * Exportación de reportes en PDF y gráficos estadísticos en tiempo real.
+---
 
 ## 📂 Estructura del Proyecto
 
@@ -74,9 +69,9 @@ revtek/
 ├── frontend/
 │   ├── src/
 │   │   ├── api/            # Cliente HTTP (api.ts) configurado con VITE_API_URL
-│   │   ├── components/     # Componentes reutilizables, layout y modales
-│   │   ├── features/       # Módulos funcionales (auth, users, clients, devices, services, etc.)
-│   │   ├── lib/            # Utilidades (generación de PDF, validaciones)
+│   │   ├── components/     # Componentes reutilizables, menú responsive y modales
+│   │   ├── features/       # Módulos funcionales (auth, users, clients, devices, services, logs, etc.)
+│   │   ├── lib/            # Utilidades (generación de PDF con jsPDF, validaciones)
 │   │   ├── routes/         # Configuración de rutas y control de acceso por rol
 │   │   ├── store/          # Estado global de sesión y autenticación (Zustand)
 │   │   └── types/          # Interfaces y tipos TypeScript
@@ -86,63 +81,61 @@ revtek/
 ├── backend/
 │   ├── src/
 │   │   ├── app.module.ts   # Configuración TypeORM multi-entorno (local y Railway)
-│   │   └── ...             # Módulos NestJS (auth, usuarios, clientes, equipos, servicios, etc.)
+│   │   ├── auth/           # Login, CAPTCHA, bloqueo 3 intentos, recuperación de contraseña
+│   │   ├── logs/           # Registro de accesos (usuario, IP, ingreso/salida, browser, fecha/hora)
+│   │   └── ...             # Módulos CRUD (usuarios, clientes, equipos, servicios, reportes)
 │   ├── Dockerfile
 │   └── package.json
 ├── docs/
-│   └── images/             # Capturas de evidencia (Docker, Kubernetes, Nube y Web)
+│   └── images/             # Capturas de evidencia (Docker, Kubernetes, Vercel, Railway y Móvil)
 ├── docker-compose.yml      # Orquestación local de MariaDB + Backend + Frontend
 ├── k8s-revtek.yaml         # Manifiesto declarativo de despliegue en Kubernetes
 └── README.md
 ```
 
-## 🐳 Ejecución Local con Docker Compose
+---
+
+## 🐳 1. Implementación sobre Docker (Docker Compose)
 
 El archivo `docker-compose.yml` levanta de forma coordinada tres contenedores: `app_mariadb` (MariaDB), `nestjs_backend` (puerto `3001`) y `app_react` (puerto `5173`).
 
 ### Comandos en orden
 
 1. **Construir las imágenes desde cero sin caché:**
-
    ```bash
    docker compose build --no-cache
    ```
 
 2. **Levantar los servicios recreando contenedores y visualizando enlaces:**
-
    ```bash
    docker compose up --force-recreate
    ```
-
    *(Opcional en segundo plano: `docker compose up -d --build` y revisar estado con `docker compose ps`).*
 
 3. **Acceder a los servicios locales:**
-
    * **Frontend Web (React + Vite):** `http://localhost:5173/`
    * **Backend API (NestJS):** `http://localhost:3001`
    * **Documentación Swagger:** `http://localhost:3001/api/docs`
 
 4. **Apagar y limpiar los contenedores cuando finalices:**
-
    ```bash
    docker compose down
    ```
 
-## ☸️ Despliegue en Kubernetes (Clúster Local)
+---
 
-El manifiesto `k8s-revtek.yaml` implementa el despliegue completo sobre un clúster local de **Kubernetes (`kubeadm`)** en Docker Desktop, definiendo `Deployments`, `Services (LoadBalancer)`, `initContainers` de espera para la base de datos y sondas de salud (`startupProbe`, `readinessProbe`, `livenessProbe`).
+## ☸️ 2. Implementación sobre Kubernetes (Clúster Local)
+
+El manifiesto `k8s-revtek.yaml` implementa el despliegue completo sobre un clúster local de **Kubernetes (`kubeadm`)** en Docker Desktop, definiendo `Deployments`, `Services (LoadBalancer)`, `initContainers` de espera para MariaDB y sondas de salud (`startupProbe`, `readinessProbe`, `livenessProbe`).
 
 ### 1. Requisitos e Instalación de Kubernetes CLI (`kubectl`)
 
 1. Tener **Docker Desktop** en ejecución con el clúster de **Kubernetes (`kubeadm`)** creado y activo.
 2. Instalar el cliente de línea de comandos `kubectl` (en Fedora / Linux):
-
    ```bash
    sudo dnf install kubernetes-client
    ```
-
 3. Verificar la instalación y activar el contexto de Docker Desktop:
-
    ```bash
    kubectl version --client
    kubectl config use-context docker-desktop
@@ -162,27 +155,20 @@ docker build -t revtek-frontend:latest ./frontend
 ### 3. Despliegue y Verificación en el Clúster
 
 1. **Aplicar el manifiesto de Kubernetes:**
-
    ```bash
    kubectl apply -f k8s-revtek.yaml
    ```
-
 2. **Verificar que nodos, pods y servicios estén activos:**
-
    ```bash
    kubectl get nodes
    kubectl get pods
    kubectl get services
    ```
-
 3. **Inspeccionar los logs del backend para confirmar el arranque y conexión a MariaDB:**
-
    ```bash
    kubectl logs -l app=backend --tail=50
    ```
-
 4. **Acceder a la aplicación desplegada en Kubernetes:**
-
    * **Frontend Web:** `http://localhost:5173`
    * **Backend API:** `http://localhost:3001`
    * **Documentación Swagger:** `http://localhost:3001/api/docs`
@@ -201,48 +187,60 @@ kubectl logs -l app=database --tail=50
 kubectl delete -f k8s-revtek.yaml --ignore-not-found
 ```
 
-## ☁️ Despliegue en la Nube (Vercel + Railway)
+---
 
-El código está preparado para ejecutarse simultáneamente en producción sin modificar archivos:
+## ☁️ 3. Despliegue en la Nube (Vercel + Railway)
 
-1. **Base de Datos MySQL y Backend NestJS en Railway:**
-   * Railway aloja la base de datos **MySQL** y el servicio **Backend (NestJS)**.
-   * `app.module.ts` detecta automáticamente las variables inyectadas por Railway (`MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, `MYSQLPASSWORD`).
-   * CORS está habilitado para aceptar peticiones desde el dominio de producción en Vercel.
+El sistema está desplegado en producción conectando **Vercel** (Frontend) con **Railway** (Backend NestJS + Base de Datos MySQL):
 
-2. **Frontend React en Vercel:**
-   * En las variables de entorno del proyecto en Vercel se configura `VITE_API_URL` apuntando a la URL pública HTTPS del backend en Railway.
-   * Cada actualización subida al repositorio despliega automáticamente tanto el backend en Railway como el frontend en Vercel.
+### 1. Base de Datos MySQL y Backend NestJS en Railway
+* En **Railway** se aprovisiona el servicio **MySQL** y el servicio **Backend (NestJS)** conectado directamente al repositorio de GitHub (`root directory: backend`).
+* Railway inyecta automáticamente las variables de conexión (`MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, `MYSQLPASSWORD`) que `backend/src/app.module.ts` lee por defecto.
+* El servidor inicia en `process.env.PORT` con CORS habilitado para permitir peticiones desde el dominio de Vercel y expone Swagger en `/api/docs`.
+
+### 2. Frontend React en Vercel
+* En **Vercel** se importa el repositorio de GitHub configurando como directorio raíz `frontend`.
+* En **Settings → Environment Variables** se define:
+  ```env
+  VITE_API_URL=https://<tu-backend>.up.railway.app
+  ```
+* Tras ejecutar *Redeploy*, Vite compila la aplicación apuntando directamente al backend en Railway y permite navegar y recargar rutas (`F5`) sin errores.
+
+---
 
 ## 🔑 Cuenta de Acceso (Administrador)
 
-Para ingresar y administrar todo el sistema (incluyendo la gestión de usuarios, técnicos, clientes, equipos, servicios y reportes):
+Para ingresar y administrar todo el sistema (incluyendo la gestión de usuarios, técnicos, clientes, equipos, servicios, logs y reportes):
 
 * **Rol:** `admin`
 * **Correo:** `admin@revtek.com`
 * **Contraseña:** `Admin1234`
 
-## 📸 Evidencia de Despliegue
+---
+
+## 📸 Evidencia de Despliegue y Funcionamiento
 
 > **Nota de organización:** Guarda las capturas dentro de la carpeta `docs/images/` en la raíz del repositorio con los nombres indicados a continuación para que se visualicen automáticamente en GitHub.
 
-### Clúster Kubernetes en Docker Desktop (`kubeadm`)
-
+### 1. Clúster Kubernetes en Docker Desktop (`kubeadm`)
 ![Clúster Kubernetes en Docker Desktop](docs/images/k8s-cluster-dashboard.png)
 
-### Estado de Nodos, Pods y Services (`kubectl`)
+### 2. Estado de Nodos, Pods y Services (`kubectl`)
+![Estado de Nodos, Pods y Services](docs/images/k8s-nodos-pods-services.png)
 
-![Nodos, Pods y Services en Kubernetes](docs/images/k8s-nodos-pods-services.png)
-
-### Logs del Backend NestJS en Kubernetes
-
+### 3. Logs del Backend NestJS en Kubernetes
 ![Logs del Backend en Kubernetes](docs/images/k8s-logs-backend.png)
 
-### Aplicación Web y Swagger en Ejecución
+### 4. Despliegue en la Nube (Vercel y Railway)
+![Panel de Railway Backend y MySQL](docs/images/railway-deploy.png)
+![Panel de Vercel Frontend](docs/images/vercel-deploy.png)
 
-![Frontend Web Revtek](docs/images/revtek-web-frontend.png)
-
+### 5. Aplicación Web, Swagger y Vista Móvil
+![Interfaz Principal Revtek](docs/images/revtek-web-frontend.png)
 ![Documentación Swagger API](docs/images/revtek-swagger-docs.png)
+![Vista Responsive en Dispositivo Móvil](docs/images/revtek-mobile-view.png)
+
+---
 
 ## 👨‍💻 Autor
 
