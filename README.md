@@ -231,13 +231,19 @@ Para ingresar y administrar todo el sistema (incluyendo la gestión de usuarios,
 ### 3. Logs del Backend NestJS en Kubernetes
 ![Logs del Backend en Kubernetes](docs/images/k8s-logs-backend.png)
 
-### 4. Despliegue en la Nube (Vercel y Railway)
+### 4. Despliegue en la Nube Railway
 ![Panel de Railway Backend y MySQL](docs/images/railway-deploy.png)
+
+### 5. Despliegue en la Nube Vercel
 ![Panel de Vercel Frontend](docs/images/vercel-deploy.png)
 
-### 5. Aplicación Web, Swagger y Vista Móvil
+### 6. Aplicación Web
 ![Interfaz Principal Revtek](docs/images/revtek-web-frontend.png)
+
+### 7. Aplicación Swagger
 ![Documentación Swagger API](docs/images/revtek-swagger-docs.png)
+
+### 8. Aplicación Vista Móvil
 ![Vista Responsive en Dispositivo Móvil](docs/images/revtek-mobile-view.png)
 
 ---
