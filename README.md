@@ -11,8 +11,8 @@
 * **Proyecto:** Sistema de Gestión de Servicio Técnico (Frontend React + Backend NestJS + MySQL/MariaDB)
 * **Año:** 2026
 * **Repositorio GitHub:** [https://github.com/JOSSEL01/revtek](https://github.com/JOSSEL01/revtek)
-* **Frontend en Producción (Vercel):** `https://revtek.vercel.app` *(actualizar con tu URL exacta de Vercel si difiere)*
-* **Backend API y Swagger en Producción (Railway):** `https://<tu-backend>.up.railway.app` / `https://<tu-backend>.up.railway.app/api/docs`
+* **Frontend en Producción (Vercel):** `https://revtek.vercel.app/` 
+* **Backend API y Swagger en Producción (Railway):** `https://revtek-production.up.railway.app` / `https://revtek-production.up.railway.app/api/docs`
 
 ---
 
@@ -202,7 +202,7 @@ El sistema está desplegado en producción conectando **Vercel** (Frontend) con 
 * En **Vercel** se importa el repositorio de GitHub configurando como directorio raíz `frontend`.
 * En **Settings → Environment Variables** se define:
   ```env
-  VITE_API_URL=https://<tu-backend>.up.railway.app
+  VITE_API_URL=https://revtek-production.up.railway.app/
   ```
 * Tras ejecutar *Redeploy*, Vite compila la aplicación apuntando directamente al backend en Railway y permite navegar y recargar rutas (`F5`) sin errores.
 
