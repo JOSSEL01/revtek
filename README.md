@@ -31,7 +31,7 @@
 | **9** | **Validación de contraseña (débil/intermedia/fuerte) y encriptación** | Indicador visual en tiempo real de fortaleza de contraseña (débil, intermedia, fuerte) y almacenamiento encriptado en base de datos mediante **bcrypt**. |
 | **10** | **Autenticación, permisos y CAPTCHA** | Inicio de sesión con validación de credenciales, control de acceso por roles (`admin`, `tecnico`, `cliente`) y **CAPTCHA matemático** obligatorio al ingresar. |
 | **11** | **Bloqueo tras 3 intentos fallidos** | Control de intentos fallidos limitado a **3 intentos**; al superarlo, la cuenta se bloquea temporalmente y vuelve a habilitarse tras cumplir el tiempo de espera. |
-| **12** | **Recuperación de contraseña olvidada** | Flujo de recuperación de contraseña (`/auth/recuperar-password`) que permite restablecer la clave de acceso de forma segura generando un nuevo hash `bcrypt`. |
+| **12** | **Recuperación de contraseña olvidada** | Flujo en dos pasos con **Brevo** (`MailService` + `BREVO_API_KEY`): solicitud de enlace con token temporal con expiración (`POST /auth/recuperar-password` hacia `/reset-password?token=...` usando `FRONTEND_URL`) y cambio de contraseña validado (`POST /auth/restablecer-password`) con hash **bcrypt** y correo de confirmación. |
 | **13** | **Log de acceso (usuario, IP, evento, browser, fecha/hora)** | Módulo de auditoría (`/logs`) que registra automáticamente cada evento de `ingreso` y `salida`, almacenando usuario, dirección IP, navegador (`User-Agent`), fecha y hora exacta. |
 | **14** | **Funcionamiento en dispositivo móvil** | Interfaz *responsive* diseñada con Tailwind CSS con menú adaptable, tablas desplazables y tarjetas optimizadas para pantallas de teléfonos móviles y tablets. |
 | **15** | **Documentación API con Swagger** | Documentación interactiva generada con **Swagger (`@nestjs/swagger`)** disponible en `/api/docs` tanto en local como en producción. |
@@ -48,17 +48,17 @@
 Revtek está dividido en tres capas desacopladas que funcionan de manera consistente tanto en entorno local (**Docker** / **Kubernetes**) como en producción en la nube (**Vercel + Railway**):
 
 1. **Frontend (React + Vite + TypeScript):**
-   * Renderiza la interfaz web responsive estilo terminal (desktop y móvil), incluyendo el widget flotante **Revtek AI** en la vista autenticada.
+   * Renderiza la interfaz web responsive estilo terminal (desktop y móvil), incluyendo el flujo de recuperación y restablecimiento de contraseña (`/forgot-password` y `/reset-password`) y el widget flotante **Revtek AI** en la vista autenticada.
    * Consume los endpoints de la API REST mediante `src/api/api.ts` usando `VITE_API_URL` (`http://localhost:3001` en local/Kubernetes o la URL HTTPS de Railway en Vercel).
    * Protege rutas según sesión y rol (`admin`, `tecnico`, `cliente`).
 
 2. **Backend (NestJS + TypeORM + Swagger):**
    * Expone la API REST en el puerto `3001` y su documentación Swagger en `/api/docs`.
-   * Gestiona autenticación, hash `bcrypt`, bloqueo por 3 intentos, recuperación de contraseña, registro de logs de auditoría (usuario, IP, evento `ingreso`/`salida`, navegador, fecha y hora) y el endpoint del agente inteligente (`AiAgentModule`).
-   * Lee dinámicamente las variables de entorno (`MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, `MYSQLPASSWORD` y `GROQ_API_KEY` / `GEMINI_API_KEY`) para conectarse sin cambios de código a MariaDB local o a MySQL en Railway.
+   * Gestiona autenticación, hash `bcrypt`, bloqueo por 3 intentos, recuperación de contraseña con tokens temporales y envío de correos vía **Brevo** (`MailService`), registro de logs de auditoría (usuario, IP, evento `ingreso`/`salida`, navegador, fecha y hora) y el endpoint del agente inteligente (`AiAgentModule`).
+   * Lee dinámicamente las variables de entorno (`MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, `MYSQLPASSWORD`, `BREVO_API_KEY`, `FRONTEND_URL` y `GROQ_API_KEY`) para conectarse sin cambios de código a MariaDB local o a MySQL en Railway.
 
 3. **Base de Datos (MySQL / MariaDB):**
-   * Almacena las entidades del sistema (`revtek_db`) con contraseñas encriptadas con `bcrypt` y borrado lógico.
+   * Almacena las entidades del sistema (`revtek_db`), incluyendo campos de token de recuperación (`resetToken`, `resetTokenExpires`), contraseñas encriptadas con `bcrypt` y borrado lógico.
 
 ---
 
@@ -68,9 +68,9 @@ Revtek está dividido en tres capas desacopladas que funcionan de manera consist
 revtek/
 ├── frontend/
 │   ├── src/
-│   │   ├── api/            # Cliente HTTP (api.ts) configurado con VITE_API_URL
+│   │   ├── api/            # Cliente HTTP (api.ts) configurado con VITE_API_URL y servicios
 │   │   ├── components/     # Componentes reutilizables, menú responsive, modales y AiAgentWidget.tsx
-│   │   ├── features/       # Módulos funcionales (auth, users, clients, devices, services, logs, etc.)
+│   │   ├── features/       # Módulos funcionales (auth con ForgotPasswordPage y ResetPasswordPage, users, clients, devices, services, logs, etc.)
 │   │   ├── lib/            # Utilidades (generación de PDF con jsPDF, validaciones)
 │   │   ├── routes/         # Configuración de rutas y control de acceso por rol
 │   │   ├── store/          # Estado global de sesión y autenticación (Zustand)
@@ -82,7 +82,7 @@ revtek/
 │   ├── src/
 │   │   ├── ai-agent/       # Módulo del asistente técnico Revtek AI
 │   │   ├── app.module.ts   # Configuración TypeORM multi-entorno (local y Railway)
-│   │   ├── auth/           # Login, CAPTCHA, bloqueo 3 intentos, recuperación de contraseña
+│   │   ├── auth/           # Login, CAPTCHA, bloqueo 3 intentos, MailService (Brevo) y recuperación de contraseña
 │   │   ├── logs/           # Registro de accesos (usuario, IP, ingreso/salida, browser, fecha/hora)
 │   │   └── ...             # Módulos CRUD (usuarios, clientes, equipos, servicios, reportes)
 │   ├── Dockerfile
@@ -98,17 +98,20 @@ revtek/
 
 ## 🐳 1. Implementación sobre Docker (Docker Compose)
 
-El archivo `docker-compose.yml` levanta de forma coordinada tres contenedores: `app_mariadb` (MariaDB), `nestjs_backend` (puerto `3001`) y `app_react` (puerto `5173`). Las credenciales sensibles como `GROQ_API_KEY` se cargan desde un archivo `.env` local ignorado por Git (nunca se escriben en el repositorio).
+El archivo `docker-compose.yml` levanta de forma coordinada tres contenedores: `app_mariadb` (MariaDB), `nestjs_backend` (puerto `3001`) y `app_react` (puerto `5173`). Las credenciales sensibles y URLs de entorno (`GROQ_API_KEY`, `BREVO_API_KEY`, `FRONTEND_URL`) se cargan desde un archivo `.env` local ignorado por Git (nunca se escriben en el repositorio).
 
 ### Comandos en orden
 
 1. **Preparar el archivo `.env` local (fuera de Git) y construir las imágenes sin caché:**
    ```bash
-   # En .env (no versionado): GROQ_API_KEY=tu_clave_de_groq
+   # En .env (no versionado):
+   # GROQ_API_KEY=tu_clave_de_groq
+   # BREVO_API_KEY=tu_clave_de_brevo
+   # FRONTEND_URL=http://localhost:5173
    docker compose build --no-cache
    ```
 
-2. **Levantar los servicios recreando contenedores y visualizando enlaces:**
+2. **Levantar los servicios recreando contenedores:**
    ```bash
    docker compose up --force-recreate
    ```
@@ -128,7 +131,7 @@ El archivo `docker-compose.yml` levanta de forma coordinada tres contenedores: `
 
 ## ☸️ 2. Implementación sobre Kubernetes (Clúster Local)
 
-El manifiesto `k8s-revtek.yaml` implementa el despliegue completo sobre un clúster local de **Kubernetes (`kubeadm`)** en Docker Desktop, definiendo `Deployments`, `Services (LoadBalancer)`, `initContainers` de espera para MariaDB, referencia a `Secret` para la API key del agente y sondas de salud (`startupProbe`, `readinessProbe`, `livenessProbe`).
+El manifiesto `k8s-revtek.yaml` implementa el despliegue completo sobre un clúster local de **Kubernetes (`kubeadm`)** en Docker Desktop, definiendo `Deployments`, `Services (LoadBalancer)`, `initContainers` de espera para MariaDB, referencia a `Secret` para credenciales y sondas de salud (`startupProbe`, `readinessProbe`, `livenessProbe`).
 
 ### 1. Requisitos e Instalación de Kubernetes CLI (`kubectl`)
 
@@ -144,13 +147,14 @@ El manifiesto `k8s-revtek.yaml` implementa el despliegue completo sobre un clús
    kubectl get nodes
    ```
 
-### 2. Preparación de Imágenes Locales y Secreto
+### 2. Preparación de Imágenes Locales y Secretos
 
-Antes de aplicar el manifiesto (configurado con `imagePullPolicy: Never`), detén Docker Compose para liberar puertos, crea o actualiza el secreto en el clúster y construye las imágenes locales:
+Antes de aplicar el manifiesto (configurado con `imagePullPolicy: Never`), detén Docker Compose para liberar puertos, crea o actualiza los secretos en el clúster sin poner claves en los archivos YAML y construye las imágenes locales:
 
 ```bash
 docker compose down
 kubectl create secret generic gemini-secret --from-literal=GEMINI_API_KEY="TU_CLAVE_DE_GROQ" --dry-run=client -o yaml | kubectl apply -f -
+kubectl create secret generic brevo-secret --from-literal=BREVO_API_KEY="TU_CLAVE_DE_BREVO" --dry-run=client -o yaml | kubectl apply -f -
 docker build -t revtek-backend:latest ./backend
 docker build -t revtek-frontend:latest ./frontend
 ```
@@ -180,7 +184,7 @@ docker build -t revtek-frontend:latest ./frontend
 ### 4. Comandos Útiles de Mantenimiento y Limpieza
 
 ```bash
-# Reiniciar el deployment del backend si se actualizó la imagen o el secreto
+# Reiniciar el deployment del backend si se actualizó la imagen o los secretos
 kubectl rollout restart deployment/backend
 
 # Ver logs de la base de datos MariaDB
@@ -198,7 +202,7 @@ El sistema está desplegado en producción conectando **Vercel** (Frontend) con 
 
 ### 1. Base de Datos MySQL y Backend NestJS en Railway
 * En **Railway** se aprovisiona el servicio **MySQL** y el servicio **Backend (NestJS)** conectado directamente al repositorio de GitHub (`root directory: backend`).
-* Railway inyecta automáticamente las variables de conexión (`MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, `MYSQLPASSWORD`) que `backend/src/app.module.ts` lee por defecto, además de `GROQ_API_KEY` configurada de forma segura en las variables del servicio del backend.
+* Railway inyecta automáticamente las variables de conexión (`MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, `MYSQLPASSWORD`) que `backend/src/app.module.ts` lee por defecto, además de `GROQ_API_KEY`, `BREVO_API_KEY` y `FRONTEND_URL=https://revtek.vercel.app` configuradas en las variables del servicio del backend.
 * El servidor inicia en `process.env.PORT` con CORS habilitado para permitir peticiones desde el dominio de Vercel y expone Swagger en `/api/docs`.
 
 ### 2. Frontend React en Vercel
