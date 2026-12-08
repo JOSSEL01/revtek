@@ -10,6 +10,7 @@ import { EquiposModule } from './equipos/equipos.module';
 import { ServiciosModule } from './servicios/servicios.module';
 import { ConsultasRemotasModule } from './consultas-remotas/consultas-remotas.module';
 import { EstadisticasReportesModule } from './estadisticas-reportes/estadisticas-reportes.module';
+import { AiAgentModule } from './ai-agent/ai-agent.module';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { EstadisticasReportesModule } from './estadisticas-reportes/estadisticas
     ServiciosModule,
     ConsultasRemotasModule,
     EstadisticasReportesModule,
+    AiAgentModule,
   ],
   controllers: [AppController],
   providers: [AppService],

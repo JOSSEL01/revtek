@@ -1,17 +1,4 @@
-# --- PERSISTENT VOLUME FOR MARIADB ---
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: mariadb-pvc
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 1Gi
----
 # --- MARIADB DEPLOYMENT & SERVICE ---
-
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -24,7 +11,7 @@ spec:
     matchLabels:
       app: database
   strategy:
-    type: Recreate # Ensures the old pod releases /var/lib/k8s-mariadb before a new pod starts
+    type: Recreate
   template:
     metadata:
       labels:
@@ -33,7 +20,7 @@ spec:
       containers:
         - name: mariadb
           image: mariadb:11.4
-          imagePullPolicy: Never # Uses your local image without pulling from Docker Hub
+          imagePullPolicy: Never
           args:
             - "mariadbd"
             - "--bind-address=0.0.0.0"
@@ -88,9 +75,9 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: database # Internal cluster DNS name (MYSQLHOST=database)
+  name: database
 spec:
-  type: LoadBalancer # Binds port 3306 directly to localhost:3306 on Fedora
+  type: LoadBalancer
   ports:
     - name: mysql
       port: 3306
@@ -130,7 +117,7 @@ spec:
       containers:
         - name: nestjs-backend
           image: revtek-backend:latest
-          imagePullPolicy: Never # Uses local Docker Desktop image
+          imagePullPolicy: Never
           env:
             - name: PORT
               value: "3001"
@@ -144,6 +131,11 @@ spec:
               value: "root"
             - name: MYSQLPASSWORD
               value: ""
+            - name: GEMINI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: gemini-secret
+                  key: GEMINI_API_KEY
           ports:
             - containerPort: 3001
 ---
@@ -152,10 +144,10 @@ kind: Service
 metadata:
   name: backend
 spec:
-  type: LoadBalancer # Exposes 3001 on localhost for the React browser client
+  type: LoadBalancer
   ports:
     - port: 3001
-      targetPort: 3001
+      targetPort: 3301
   selector:
     app: backend
 ---
@@ -177,7 +169,7 @@ spec:
       containers:
         - name: app-react
           image: revtek-frontend:latest
-          imagePullPolicy: Never # Uses local Docker Desktop image
+          imagePullPolicy: Never
           env:
             - name: VITE_API_URL
               value: "http://localhost:3001"
@@ -189,7 +181,7 @@ kind: Service
 metadata:
   name: frontend
 spec:
-  type: LoadBalancer # Exposes 5173 on localhost
+  type: LoadBalancer
   ports:
     - port: 5173
       targetPort: 5173

@@ -19,6 +19,7 @@ import {
   Globe,
 } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
+import { AiAgentWidget } from '../AiAgentWidget';
 
 export function AppLayout() {
   const { user, logoutWithApi } = useAuthStore();
@@ -293,6 +294,9 @@ export function AppLayout() {
           </div>
         </div>
       </main>
+
+      {/* AGENTE INTELIGENTE REVTEK AI */}
+      <AiAgentWidget />
     </div>
   );
 }
