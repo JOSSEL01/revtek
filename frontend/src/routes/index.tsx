@@ -18,6 +18,7 @@ import { UpdatesPage } from '../features/updates/UpdatesPage';
 import { CompatibilityPage } from '../features/compatibility/CompatibilityPage';
 import { ClientPortalPage } from '../features/portal/ClientPortalPage';
 import { useAuthStore } from '../store/authStore';
+import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage';
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const token = useAuthStore((state) => state.token);
@@ -168,5 +169,13 @@ export const router = createBrowserRouter([
   {
     path: '*',
     element: <Navigate to="/" replace />,
+  },
+  {
+    path: '/forgot-password',
+    element: <ForgotPasswordPage />,
+  },
+  {
+    path: '/reset-password',
+    element: <ResetPasswordPage />,
   },
 ]);

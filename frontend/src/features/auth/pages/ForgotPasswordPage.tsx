@@ -1,29 +1,33 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { KeyRound, ArrowLeft, CheckCircle2 } from 'lucide-react';
-import { authService } from '../authService';
+import { api } from '../../../api/api';
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
-  const [nuevaPassword, setNuevaPassword] = useState('');
   const [mensajeOk, setMensajeOk] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!email || !nuevaPassword || submitting) return;
+    if (!email.trim() || submitting) return;
 
     setSubmitting(true);
     setErrorMsg('');
     try {
-      const msg = await authService.recoverPassword(email, nuevaPassword);
-      setMensajeOk(msg || 'Contraseña actualizada correctamente.');
+      const res = await api.post<{ mensaje?: string }>('/auth/recuperar-password', {
+        email: email.trim(),
+      });
+      setMensajeOk(
+        res?.mensaje ||
+          'Te enviamos un enlace de recuperación a tu correo electrónico.',
+      );
     } catch (err: unknown) {
       setErrorMsg(
         err instanceof Error
           ? err.message
-          : 'No se pudo actualizar la contraseña.',
+          : 'No se pudo enviar el enlace de recuperación.',
       );
     } finally {
       setSubmitting(false);
@@ -41,7 +45,7 @@ export function ForgotPasswordPage() {
             Recuperar Contraseña
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Actualiza la contraseña de tu cuenta registrada.
+            Ingresa tu correo registrado y te enviaremos un enlace para cambiar tu contraseña.
           </p>
         </div>
 
@@ -50,6 +54,7 @@ export function ForgotPasswordPage() {
             <div className="p-4 bg-emerald-500/10 text-emerald-300 rounded-lg text-xs sm:text-sm border border-emerald-500/30 break-words">
               <CheckCircle2 className="h-6 w-6 mx-auto mb-2 text-[#00ff9d]" />
               {mensajeOk} para <strong className="text-white">{email}</strong>.
+              Revisa tu bandeja de entrada o spam.
             </div>
             <Link to="/login" className="btn-secondary w-full">
               Volver al Login
@@ -68,18 +73,6 @@ export function ForgotPasswordPage() {
                 required
               />
             </div>
-            <div>
-              <label className="form-label">Nueva contraseña</label>
-              <input
-                type="password"
-                minLength={6}
-                className="input-field"
-                placeholder="Mínimo 6 caracteres"
-                value={nuevaPassword}
-                onChange={(e) => setNuevaPassword(e.target.value)}
-                required
-              />
-            </div>
             {errorMsg && (
               <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/30 rounded p-2.5">
                 {errorMsg}
@@ -90,7 +83,7 @@ export function ForgotPasswordPage() {
               disabled={submitting}
               className="btn-primary w-full disabled:opacity-50"
             >
-              {submitting ? 'Actualizando...' : 'Actualizar contraseña'}
+              {submitting ? 'Enviando enlace...' : 'Enviar enlace de recuperación'}
             </button>
           </form>
         )}

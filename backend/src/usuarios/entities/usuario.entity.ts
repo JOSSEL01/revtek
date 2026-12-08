@@ -39,6 +39,12 @@ export class Usuario {
   @Column({ type: 'datetime', nullable: true })
   bloqueadoHasta: Date | null;
 
+  @Column({ type: 'varchar', length: 255, nullable: true, select: false })
+  resetToken: string | null;
+
+  @Column({ type: 'datetime', nullable: true })
+  resetTokenExpires: Date | null;
+
   @CreateDateColumn()
   creadoEn: Date;
 

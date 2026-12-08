@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -7,14 +8,20 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
+import * as crypto from 'crypto';
 import { Usuario } from '../usuarios/entities/usuario.entity';
 import { LogsService } from '../logs/logs.service';
+import { MailService } from './mail.service';
 import { LoginDto } from './dto/login.dto';
 import { LogoutDto } from './dto/logout.dto';
-import { RecuperarPasswordDto } from './dto/recuperar-password.dto';
+import {
+  RecuperarPasswordDto,
+  SolicitarRecuperacionDto,
+} from './dto/recuperar-password.dto';
 
 const MAX_INTENTOS = 3;
 const MINUTOS_BLOQUEO = 5;
+const MINUTOS_TOKEN = 15;
 
 @Injectable()
 export class AuthService {
@@ -22,6 +29,7 @@ export class AuthService {
     @InjectRepository(Usuario)
     private readonly usuariosRepo: Repository<Usuario>,
     private readonly logsService: LogsService,
+    private readonly mailService: MailService,
   ) {}
 
   async login(loginDto: LoginDto, ip: string, browser: string) {
@@ -122,7 +130,7 @@ export class AuthService {
     };
   }
 
-  async recuperarPassword(dto: RecuperarPasswordDto) {
+  async solicitarRecuperacionPassword(dto: SolicitarRecuperacionDto) {
     const emailNormalizado = dto.email.toLowerCase().trim();
 
     const usuario = await this.usuariosRepo.findOne({
@@ -133,15 +141,61 @@ export class AuthService {
       throw new NotFoundException('No existe un usuario activo con ese correo');
     }
 
+    const token = crypto.randomBytes(32).toString('hex');
+    usuario.resetToken = token;
+    usuario.resetTokenExpires = new Date(Date.now() + MINUTOS_TOKEN * 60 * 1000);
+    await this.usuariosRepo.save(usuario);
+
+    const frontendUrl = (
+      process.env.FRONTEND_URL || 'http://localhost:5173'
+    ).replace(/\/+$/, '');
+    const enlace = `${frontendUrl}/reset-password?token=${token}`;
+
+    await this.mailService.enviarEnlaceRecuperacion(
+      usuario.email,
+      usuario.nombre || 'Usuario Revtek',
+      enlace,
+    );
+
+    return {
+      mensaje: 'Se envió un enlace de recuperación a tu correo electrónico',
+      email: usuario.email,
+    };
+  }
+
+  async recuperarPassword(dto: RecuperarPasswordDto) {
+    const usuario = await this.usuariosRepo
+      .createQueryBuilder('usuario')
+      .addSelect('usuario.resetToken')
+      .where('usuario.resetToken = :token', { token: dto.token })
+      .andWhere('usuario.activo = :activo', { activo: true })
+      .getOne();
+
+    if (
+      !usuario ||
+      !usuario.resetTokenExpires ||
+      usuario.resetTokenExpires < new Date()
+    ) {
+      throw new BadRequestException(
+        'El enlace de recuperación es inválido o ha expirado',
+      );
+    }
+
     usuario.password = await bcrypt.hash(dto.nuevaPassword, 10);
+    usuario.resetToken = null;
+    usuario.resetTokenExpires = null;
     usuario.intentosFallidos = 0;
     usuario.bloqueadoHasta = null;
 
     await this.usuariosRepo.save(usuario);
 
+    await this.mailService.enviarConfirmacionPassword(
+      usuario.email,
+      usuario.nombre || 'Usuario Revtek',
+    );
+
     return {
       mensaje: 'Contraseña actualizada correctamente',
-      email: usuario.email,
     };
   }
 }

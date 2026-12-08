@@ -1,8 +1,14 @@
-import { IsEmail, IsString, Matches, MinLength } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString, Matches, MinLength } from 'class-validator';
 
-export class RecuperarPasswordDto {
+export class SolicitarRecuperacionDto {
   @IsEmail({}, { message: 'Correo electrónico no válido' })
   email: string;
+}
+
+export class RecuperarPasswordDto {
+  @IsString({ message: 'El token debe ser una cadena' })
+  @IsNotEmpty({ message: 'El token es obligatorio' })
+  token: string;
 
   @IsString()
   @MinLength(8, { message: 'La nueva contraseña debe tener al menos 8 caracteres' })

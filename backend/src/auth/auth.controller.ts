@@ -3,7 +3,10 @@ import type { Request } from 'express';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { LogoutDto } from './dto/logout.dto';
-import { RecuperarPasswordDto } from './dto/recuperar-password.dto';
+import {
+  RecuperarPasswordDto,
+  SolicitarRecuperacionDto,
+} from './dto/recuperar-password.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -41,6 +44,11 @@ export class AuthController {
   }
 
   @Post('recuperar-password')
+  solicitarRecuperacion(@Body() dto: SolicitarRecuperacionDto) {
+    return this.authService.solicitarRecuperacionPassword(dto);
+  }
+
+  @Post('restablecer-password')
   recuperarPassword(@Body() dto: RecuperarPasswordDto) {
     return this.authService.recuperarPassword(dto);
   }

@@ -32,6 +32,7 @@ services:
       MYSQLUSER: root
       MYSQLPASSWORD: ""
       GEMINI_API_KEY: ${GEMINI_API_KEY}
+      BREVO_API_KEY: ${BREVO_API_KEY}
     ports:
       - "3001:3001"
     depends_on:
