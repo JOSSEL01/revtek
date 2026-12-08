@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Revtek - Desarrollo Web Backend</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #2ea043;
+      --link: #58a6ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 640px;
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--accent);
+      background-color: rgba(46, 160, 67, 0.12);
+      border: 1px solid rgba(46, 160, 67, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 24px;
+    }
+
+    .info-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .info-item {
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+
+    .label {
+      display: block;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .value {
+      font-size: 1rem;
+      font-weight: 500;
+      word-break: break-word;
+    }
+
+    a {
+      color: var(--link);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <span class="badge">Desarrollo Web Backend</span>
+    <h1>Entrega de Proyecto — Revtek</h1>
+    <p class="subtitle">Sistema de Gestión de Servicio Técnico (React + NestJS + MySQL/MariaDB)</p>
+
+    <ul class="info-list">
+      <li class="info-item">
+        <span class="label">Nombre completo</span>
+        <span class="value">José Andrés Mamani Mollericona</span>
+      </li>
+
+      <li class="info-item">
+        <span class="label">Materia</span>
+        <span class="value">Desarrollo Web Backend</span>
+      </li>
+
+      <li class="info-item">
+        <span class="label">Enlace de GitHub</span>
+        <span class="value">
+          <a href="https://github.com/JOSSEL01/revtek" target="_blank" rel="noopener noreferrer">
+            https://github.com/JOSSEL01/revtek
+          </a>
+        </span>
+      </li>
+
+      <li class="info-item">
+        <span class="label">Enlace del proyecto (sitio gratuito)</span>
+        <span class="value">
+          <a href="https://revtek.vercel.app/" target="_blank" rel="noopener noreferrer">
+            https://revtek.vercel.app/
+          </a>
+        </span>
+      </li>
+    </ul>
+  </main>
+</body>
+</html>
