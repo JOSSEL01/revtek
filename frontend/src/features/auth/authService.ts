@@ -42,9 +42,19 @@ export const authService = {
     };
   },
 
-  login: async (email: string, password: string): Promise<User> => {
+  login: async (
+    email: string,
+    password: string,
+    captchaToken: string,
+    captchaRespuesta: string,
+  ): Promise<User> => {
     const normalizedEmail = email.trim().toLowerCase();
-    const res = await apiAuthService.login(normalizedEmail, password);
+    const res = await apiAuthService.login(
+      normalizedEmail,
+      password,
+      captchaToken,
+      captchaRespuesta,
+    );
     const u = res.usuario;
 
     return {

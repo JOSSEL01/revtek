@@ -1,6 +1,6 @@
 # 🛠️ Revtek - Sistema de Gestión de Servicio Técnico
 
-**Revtek** es una aplicación web full-stack diseñada para talleres de servicio técnico. Permite administrar clientes, equipos (PC, laptops, celulares), servicios realizados, actualizaciones, limpieza, compatibilidad, usuarios y registros de actividad, además de generar reportes en PDF, consultar un asistente técnico con IA y visualizar estadísticas en tiempo real. Su interfaz presenta una estética oscura inspirada en terminales de sistemas operativos (estilo Termux/Linux) y es completamente adaptable a dispositivos móviles.
+**Revtek** es una aplicación web full-stack diseñada para talleres de servicio técnico. Permite administrar clientes, equipos (PC, laptops, celulares), servicios realizados, actualizaciones, limpieza, compatibilidad, usuarios y registros de actividad, además de gestionar solicitudes de soporte remoto con validación CAPTCHA y notificaciones por correo, generar reportes en PDF, consultar un asistente técnico con IA y visualizar estadísticas en tiempo real. Su interfaz presenta una estética oscura inspirada en terminales de sistemas operativos (estilo Termux/Linux) y es completamente adaptable a dispositivos móviles.
 
 ---
 
@@ -20,7 +20,7 @@
 
 | # | Requisito Solicitado | Implementación en Revtek |
 | :---: | :--- | :--- |
-| **1** | **Objetivo bien definido** | Sistema integral para la gestión operativa de talleres de servicio técnico (clientes, recepción de equipos, diagnósticos, servicios, limpieza, actualizaciones y reportes). |
+| **1** | **Objetivo bien definido** | Sistema integral para la gestión operativa de talleres de servicio técnico (clientes, recepción de equipos, diagnósticos, servicios, limpieza, actualizaciones, soporte remoto y reportes). |
 | **2** | **Menú de navegación** | Menú lateral responsive (colapsable en móvil) con navegación filtrada dinámicamente según el rol del usuario autenticado (`admin`, `tecnico`, `cliente`). |
 | **3** | **CRUD con eliminación lógica** | Operaciones completas de creación, lectura, edición y eliminación lógica (`deleted` / `deletedAt`) en Clientes, Equipos, Servicios, Usuarios y demás módulos para conservar trazabilidad. |
 | **4** | **Frontend en React** | Desarrollado con **React 18**, **TypeScript**, **Vite**, **Tailwind CSS** y **Zustand**. |
@@ -29,7 +29,7 @@
 | **7** | **Reporte en PDF** | Exportación de reportes descargables en formato PDF (Clientes, Equipos, Servicios y resúmenes) usando **jsPDF** y **jspdf-autotable**. |
 | **8** | **Gráfico estadístico** | Dashboard con indicadores clave (KPIs) y gráficos estadísticos interactivos construidos con **Recharts**. |
 | **9** | **Validación de contraseña (débil/intermedia/fuerte) y encriptación** | Indicador visual en tiempo real de fortaleza de contraseña (débil, intermedia, fuerte) y almacenamiento encriptado en base de datos mediante **bcrypt**. |
-| **10** | **Autenticación, permisos y CAPTCHA** | Inicio de sesión con validación de credenciales, control de acceso por roles (`admin`, `tecnico`, `cliente`) y **CAPTCHA matemático** obligatorio al ingresar. |
+| **10** | **Autenticación, permisos, solicitud remota y CAPTCHA** | Inicio de sesión con validación de credenciales, control de acceso por roles (`admin`, `tecnico`, `cliente`), modal de **Solicitud Remota** (`POST /auth/soporte-remoto`) con notificaciones vía **Brevo** (`SOPORTE_EMAIL`) y **CAPTCHA de un solo uso firmado con HMAC (`CaptchaService` + `GET /auth/captcha`)** dibujado en `<canvas>` (`TerminalCaptcha`) para login y soporte remoto. |
 | **11** | **Bloqueo tras 3 intentos fallidos** | Control de intentos fallidos limitado a **3 intentos**; al superarlo, la cuenta se bloquea temporalmente y vuelve a habilitarse tras cumplir el tiempo de espera. |
 | **12** | **Recuperación de contraseña olvidada** | Flujo en dos pasos con **Brevo** (`MailService` + `BREVO_API_KEY`): solicitud de enlace con token temporal con expiración (`POST /auth/recuperar-password` hacia `/reset-password?token=...` usando `FRONTEND_URL`) y cambio de contraseña validado (`POST /auth/restablecer-password`) con hash **bcrypt** y correo de confirmación. |
 | **13** | **Log de acceso (usuario, IP, evento, browser, fecha/hora)** | Módulo de auditoría (`/logs`) que registra automáticamente cada evento de `ingreso` y `salida`, almacenando usuario, dirección IP, navegador (`User-Agent`), fecha y hora exacta. |
@@ -48,14 +48,15 @@
 Revtek está dividido en tres capas desacopladas que funcionan de manera consistente tanto en entorno local (**Docker** / **Kubernetes**) como en producción en la nube (**Vercel + Railway**):
 
 1. **Frontend (React + Vite + TypeScript):**
-   * Renderiza la interfaz web responsive estilo terminal (desktop y móvil), incluyendo el flujo de recuperación y restablecimiento de contraseña (`/forgot-password` y `/reset-password`) y el widget flotante **Revtek AI** en la vista autenticada.
+   * Renderiza la interfaz web responsive estilo terminal (desktop y móvil), incluyendo el flujo de recuperación y restablecimiento de contraseña (`/forgot-password` y `/reset-password`), el modal de **Solicitud Remota** con verificación CAPTCHA y el widget flotante **Revtek AI** en la vista autenticada.
+   * Renderiza el componente `TerminalCaptcha` sobre `<canvas>` con ruido visual, obteniendo el reto firmado desde `GET /auth/captcha` y enviando `captchaToken` y `captchaRespuesta` tanto en `POST /auth/login` como en `POST /auth/soporte-remoto`.
    * Consume los endpoints de la API REST mediante `src/api/api.ts` usando `VITE_API_URL` (`http://localhost:3001` en local/Kubernetes o la URL HTTPS de Railway en Vercel).
    * Protege rutas según sesión y rol (`admin`, `tecnico`, `cliente`).
 
 2. **Backend (NestJS + TypeORM + Swagger):**
    * Expone la API REST en el puerto `3001` y su documentación Swagger en `/api/docs`.
-   * Gestiona autenticación, hash `bcrypt`, bloqueo por 3 intentos, recuperación de contraseña con tokens temporales y envío de correos vía **Brevo** (`MailService`), registro de logs de auditoría (usuario, IP, evento `ingreso`/`salida`, navegador, fecha y hora) y el endpoint del agente inteligente (`AiAgentModule`).
-   * Lee dinámicamente las variables de entorno (`MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, `MYSQLPASSWORD`, `BREVO_API_KEY`, `FRONTEND_URL` y `GROQ_API_KEY`) para conectarse sin cambios de código a MariaDB local o a MySQL en Railway.
+   * Gestiona la generación y validación criptográfica HMAC de retos CAPTCHA (`CaptchaService`), autenticación, hash `bcrypt`, bloqueo por 3 intentos, envío de notificaciones y confirmaciones de soporte remoto (`POST /auth/soporte-remoto`), recuperación de contraseña con tokens temporales y envío de correos vía **Brevo** (`MailService`), registro de logs de auditoría (usuario, IP, evento `ingreso`/`salida`, navegador, fecha y hora) y el endpoint del agente inteligente (`AiAgentModule`).
+   * Lee dinámicamente las variables de entorno (`MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, `MYSQLPASSWORD`, `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`, `SOPORTE_EMAIL`, `CAPTCHA_SECRET`, `FRONTEND_URL` y `GROQ_API_KEY`) para conectarse sin cambios de código a MariaDB local o a MySQL en Railway.
 
 3. **Base de Datos (MySQL / MariaDB):**
    * Almacena las entidades del sistema (`revtek_db`), incluyendo campos de token de recuperación (`resetToken`, `resetTokenExpires`), contraseñas encriptadas con `bcrypt` y borrado lógico.
@@ -68,9 +69,9 @@ Revtek está dividido en tres capas desacopladas que funcionan de manera consist
 revtek/
 ├── frontend/
 │   ├── src/
-│   │   ├── api/            # Cliente HTTP (api.ts) configurado con VITE_API_URL y servicios
-│   │   ├── components/     # Componentes reutilizables, menú responsive, modales y AiAgentWidget.tsx
-│   │   ├── features/       # Módulos funcionales (auth con ForgotPasswordPage y ResetPasswordPage, users, clients, devices, services, logs, etc.)
+│   │   ├── api/            # Cliente HTTP (api.ts) configurado con VITE_API_URL y servicios (auth.service.ts)
+│   │   ├── components/     # Componentes reutilizables, TerminalCaptcha.tsx, menú responsive, modales y AiAgentWidget.tsx
+│   │   ├── features/       # Módulos funcionales (auth con LandingPage, LoginPage, ForgotPasswordPage y ResetPasswordPage, users, clients, devices, services, logs, etc.)
 │   │   ├── lib/            # Utilidades (generación de PDF con jsPDF, validaciones)
 │   │   ├── routes/         # Configuración de rutas y control de acceso por rol
 │   │   ├── store/          # Estado global de sesión y autenticación (Zustand)
@@ -82,7 +83,7 @@ revtek/
 │   ├── src/
 │   │   ├── ai-agent/       # Módulo del asistente técnico Revtek AI
 │   │   ├── app.module.ts   # Configuración TypeORM multi-entorno (local y Railway)
-│   │   ├── auth/           # Login, CAPTCHA, bloqueo 3 intentos, MailService (Brevo) y recuperación de contraseña
+│   │   ├── auth/           # Login, CaptchaService (HMAC), soporte remoto, bloqueo 3 intentos, MailService (Brevo) y recuperación de contraseña
 │   │   ├── logs/           # Registro de accesos (usuario, IP, ingreso/salida, browser, fecha/hora)
 │   │   └── ...             # Módulos CRUD (usuarios, clientes, equipos, servicios, reportes)
 │   ├── Dockerfile
@@ -98,7 +99,7 @@ revtek/
 
 ## 🐳 1. Implementación sobre Docker (Docker Compose)
 
-El archivo `docker-compose.yml` levanta de forma coordinada tres contenedores: `app_mariadb` (MariaDB), `nestjs_backend` (puerto `3001`) y `app_react` (puerto `5173`). Las credenciales sensibles y URLs de entorno (`GROQ_API_KEY`, `BREVO_API_KEY`, `FRONTEND_URL`) se cargan desde un archivo `.env` local ignorado por Git (nunca se escriben en el repositorio).
+El archivo `docker-compose.yml` levanta de forma coordinada tres contenedores: `app_mariadb` (MariaDB), `nestjs_backend` (puerto `3001`) y `app_react` (puerto `5173`). Las credenciales sensibles y URLs de entorno (`GROQ_API_KEY`, `BREVO_API_KEY`, `SOPORTE_EMAIL`, `CAPTCHA_SECRET`, `FRONTEND_URL`) se cargan desde un archivo `.env` local ignorado por Git (nunca se escriben en el repositorio).
 
 ### Comandos en orden
 
@@ -107,6 +108,8 @@ El archivo `docker-compose.yml` levanta de forma coordinada tres contenedores: `
    # En .env (no versionado):
    # GROQ_API_KEY=tu_clave_de_groq
    # BREVO_API_KEY=tu_clave_de_brevo
+   # SOPORTE_EMAIL=correo_destino_soporte@ejemplo.com
+   # CAPTCHA_SECRET=clave_secreta_hmac_captcha
    # FRONTEND_URL=http://localhost:5173
    docker compose build --no-cache
    ```
@@ -202,7 +205,7 @@ El sistema está desplegado en producción conectando **Vercel** (Frontend) con 
 
 ### 1. Base de Datos MySQL y Backend NestJS en Railway
 * En **Railway** se aprovisiona el servicio **MySQL** y el servicio **Backend (NestJS)** conectado directamente al repositorio de GitHub (`root directory: backend`).
-* Railway inyecta automáticamente las variables de conexión (`MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, `MYSQLPASSWORD`) que `backend/src/app.module.ts` lee por defecto, además de `GROQ_API_KEY`, `BREVO_API_KEY` y `FRONTEND_URL=https://revtek.vercel.app` configuradas en las variables del servicio del backend.
+* Railway inyecta automáticamente las variables de conexión (`MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, `MYSQLPASSWORD`) que `backend/src/app.module.ts` lee por defecto, además de `GROQ_API_KEY`, `BREVO_API_KEY`, `SOPORTE_EMAIL`, `CAPTCHA_SECRET` y `FRONTEND_URL=https://revtek.vercel.app` configuradas en las variables del servicio del backend.
 * El servidor inicia en `process.env.PORT` con CORS habilitado para permitir peticiones desde el dominio de Vercel y expone Swagger en `/api/docs`.
 
 ### 2. Frontend React en Vercel

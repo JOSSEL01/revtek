@@ -23,4 +23,12 @@ export class CrearSolicitudRemotaDto {
   @IsNotEmpty({ message: 'Describe brevemente el problema o mejora' })
   @MaxLength(1500)
   detalle: string;
+
+  @IsString({ message: 'El token CAPTCHA debe ser una cadena' })
+  @IsNotEmpty({ message: 'El token CAPTCHA es obligatorio' })
+  captchaToken: string;
+
+  @IsString({ message: 'La respuesta CAPTCHA debe ser una cadena' })
+  @IsNotEmpty({ message: 'La respuesta CAPTCHA es obligatoria' })
+  captchaRespuesta: string;
 }

@@ -7,14 +7,13 @@ import {
   Eye,
   EyeOff,
   LogIn,
-  RefreshCw,
   AlertTriangle,
   ChevronLeft,
   Terminal,
-  ShieldCheck,
 } from 'lucide-react';
 import { useAuthStore } from '../../../store/authStore';
 import { authService } from '../authService';
+import { TerminalCaptcha } from '../../../components/TerminalCaptcha';
 
 const loginSchema = z.object({
   email: z.string().email('Correo inválido'),
@@ -27,10 +26,11 @@ export function LoginPage() {
   const loginStore = useAuthStore();
 
   const [showPass, setShowPass] = useState(false);
-  const [num1, setNum1] = useState(0);
-  const [num2, setNum2] = useState(0);
+  const [captchaToken, setCaptchaToken] = useState('');
   const [captchaInput, setCaptchaInput] = useState('');
   const [captchaError, setCaptchaError] = useState('');
+  const [captchaRefresh, setCaptchaRefresh] = useState(0);
+
   const [attempts, setAttempts] = useState(0);
   const [isLocked, setIsLocked] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
@@ -55,29 +55,28 @@ export function LoginPage() {
     }
   }, [isLocked, timeLeft]);
 
-  const generateCaptcha = () => {
-    setNum1(Math.floor(Math.random() * 10) + 1);
-    setNum2(Math.floor(Math.random() * 10) + 1);
-    setCaptchaInput('');
-    setCaptchaError('');
+  const triggerCaptchaRefresh = () => {
+    setCaptchaRefresh((prev) => prev + 1);
   };
-
-  useEffect(() => {
-    generateCaptcha();
-  }, []);
 
   const onSubmit = async (data: LoginForm) => {
     if (isLocked || submitting) return;
 
-    if (Number(captchaInput) !== num1 + num2) {
-      setCaptchaError('El resultado del CAPTCHA es incorrecto.');
-      generateCaptcha();
+    if (!captchaToken || !captchaInput.trim()) {
+      setCaptchaError('Completa la verificación CAPTCHA.');
       return;
     }
 
+    setCaptchaError('');
     setSubmitting(true);
+
     try {
-      const user = await authService.login(data.email, data.password);
+      const user = await authService.login(
+        data.email,
+        data.password,
+        captchaToken,
+        captchaInput.trim(),
+      );
       loginStore.login(user, 'session-active');
       navigate(user.role === 'cliente' ? '/app/portal' : '/app/dashboard');
     } catch (error: unknown) {
@@ -85,9 +84,16 @@ export function LoginPage() {
         error instanceof Error
           ? error.message
           : 'Credenciales incorrectas. Revisa tu correo o contraseña.';
+
+      triggerCaptchaRefresh();
+
+      if (message.toLowerCase().includes('captcha')) {
+        setCaptchaError(message);
+        return;
+      }
+
       const newAttempts = attempts + 1;
       setAttempts(newAttempts);
-      generateCaptcha();
 
       if (message.toLowerCase().includes('bloqueada') || newAttempts >= 3) {
         setIsLocked(true);
@@ -188,35 +194,17 @@ export function LoginPage() {
             )}
           </div>
 
-          <div className="bg-[#121212] p-3.5 sm:p-4 rounded border border-[#2a2a2a] mt-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[#00ff9d] text-xs flex items-center gap-1">
-                <ShieldCheck size={12} /> CAPTCHA_VERIFY:
-              </span>
-              <button
-                type="button"
-                onClick={generateCaptcha}
-                className="p-1.5 text-slate-400 hover:text-white"
-                aria-label="Generar nuevo CAPTCHA"
-              >
-                <RefreshCw size={13} />
-              </button>
-            </div>
-            <div className="flex items-center gap-2.5 sm:gap-3">
-              <span className="text-white font-mono bg-[#1a1a1a] px-3 py-1.5 rounded border border-[#2a2a2a] select-none text-sm shrink-0">
-                {num1} + {num2} =
-              </span>
-              <input
-                type="number"
-                placeholder="?"
-                className="w-20 min-w-0 min-h-[38px] bg-[#1a1a1a] border border-[#2a2a2a] text-white text-center outline-none focus:border-[#00ff9d] rounded py-1 text-sm"
-                value={captchaInput}
-                onChange={(e) => setCaptchaInput(e.target.value)}
-              />
-            </div>
-            {captchaError && (
-              <p className="text-red-400 text-xs mt-2">{captchaError}</p>
-            )}
+          <div className="mt-4">
+            <TerminalCaptcha
+              value={captchaInput}
+              onChange={(val) => {
+                setCaptchaInput(val);
+                if (captchaError) setCaptchaError('');
+              }}
+              onTokenChange={setCaptchaToken}
+              refreshSignal={captchaRefresh}
+              error={captchaError}
+            />
           </div>
 
           <button

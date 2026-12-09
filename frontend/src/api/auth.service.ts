@@ -19,10 +19,17 @@ export interface CreateUsuarioPayload {
 }
 
 export const authService = {
-  login: (email: string, password: string) =>
+  login: (
+    email: string,
+    password: string,
+    captchaToken: string,
+    captchaRespuesta: string,
+  ) =>
     api.post<{ mensaje: string; usuario: Usuario }>('/auth/login', {
       email,
       password,
+      captchaToken,
+      captchaRespuesta,
     }),
 
   logout: (email?: string, usuario?: string) =>

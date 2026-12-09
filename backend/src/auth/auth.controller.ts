@@ -1,7 +1,8 @@
-import { Controller, Post, Body, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { AuthService } from './auth.service';
 import { MailService } from './mail.service';
+import { CaptchaService } from './captcha.service';
 import { LoginDto } from './dto/login.dto';
 import { LogoutDto } from './dto/logout.dto';
 import {
@@ -15,6 +16,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly mailService: MailService,
+    private readonly captchaService: CaptchaService,
   ) {}
 
   private extraerIp(req: Request): string {
@@ -30,8 +32,18 @@ export class AuthController {
     return typeof ua === 'string' && ua.length > 0 ? ua : 'Desconocido';
   }
 
+  @Get('captcha')
+  obtenerCaptcha() {
+    return this.captchaService.generarReto();
+  }
+
   @Post('login')
   login(@Body() loginDto: LoginDto, @Req() req: Request) {
+    this.captchaService.validarReto(
+      loginDto.captchaToken,
+      loginDto.captchaRespuesta,
+    );
+
     return this.authService.login(
       loginDto,
       this.extraerIp(req),
@@ -60,6 +72,8 @@ export class AuthController {
 
   @Post('soporte-remoto')
   async solicitarSoporteRemoto(@Body() dto: CrearSolicitudRemotaDto) {
+    this.captchaService.validarReto(dto.captchaToken, dto.captchaRespuesta);
+
     await this.mailService.enviarSolicitudSoporteRemoto({
       nombre: dto.nombre.trim(),
       email: dto.email.trim().toLowerCase(),

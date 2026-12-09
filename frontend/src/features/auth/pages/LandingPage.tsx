@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../../api/api';
 import { saveRemoteRequest } from '../../portal/ClientPortalPage';
+import { TerminalCaptcha } from '../../../components/TerminalCaptcha';
 
 export const LandingPage = () => {
   const navigate = useNavigate();
@@ -26,6 +27,12 @@ export const LandingPage = () => {
   const [remoteSubmitting, setRemoteSubmitting] = useState(false);
   const [remoteConfirmationMsg, setRemoteConfirmationMsg] = useState('');
   const [remoteError, setRemoteError] = useState('');
+
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaInput, setCaptchaInput] = useState('');
+  const [captchaError, setCaptchaError] = useState('');
+  const [captchaRefresh, setCaptchaRefresh] = useState(0);
+
   const [remoteForm, setRemoteForm] = useState({
     name: '',
     email: '',
@@ -34,13 +41,32 @@ export const LandingPage = () => {
     summary: '',
   });
 
+  const triggerCaptchaRefresh = () => {
+    setCaptchaRefresh((prev) => prev + 1);
+  };
+
+  const openRemoteModal = () => {
+    triggerCaptchaRefresh();
+    setRemoteError('');
+    setCaptchaError('');
+    setRemoteSubmitted(false);
+    setIsRemoteModalOpen(true);
+  };
+
   const handleRemoteSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (remoteSubmitting) return;
 
     const cleanEmail = remoteForm.email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setRemoteError('Ingresa un correo electrónico válido para recibir respuesta.');
+      setRemoteError(
+        'Ingresa un correo electrónico válido para recibir respuesta.',
+      );
+      return;
+    }
+
+    if (!captchaToken || !captchaInput.trim()) {
+      setCaptchaError('Completa la verificación CAPTCHA.');
       return;
     }
 
@@ -50,6 +76,7 @@ export const LandingPage = () => {
 
     setRemoteSubmitting(true);
     setRemoteError('');
+    setCaptchaError('');
 
     try {
       const res = await api.post<{ mensaje?: string }>('/auth/soporte-remoto', {
@@ -58,6 +85,8 @@ export const LandingPage = () => {
         paisCiudad: cleanCountry,
         tipoEquipo: remoteForm.deviceType,
         detalle: cleanSummary,
+        captchaToken,
+        captchaRespuesta: captchaInput.trim(),
       });
 
       saveRemoteRequest({
@@ -73,12 +102,19 @@ export const LandingPage = () => {
           'Tu consulta de soporte remoto fue enviada correctamente. Revisa tu correo para la confirmación.',
       );
       setRemoteSubmitted(true);
+      triggerCaptchaRefresh();
     } catch (err: unknown) {
-      setRemoteError(
+      const message =
         err instanceof Error
           ? err.message
-          : 'No se pudo enviar la solicitud remota.',
-      );
+          : 'No se pudo enviar la solicitud remota.';
+      triggerCaptchaRefresh();
+
+      if (message.toLowerCase().includes('captcha')) {
+        setCaptchaError(message);
+      } else {
+        setRemoteError(message);
+      }
     } finally {
       setRemoteSubmitting(false);
     }
@@ -90,6 +126,8 @@ export const LandingPage = () => {
     setRemoteSubmitting(false);
     setRemoteConfirmationMsg('');
     setRemoteError('');
+    setCaptchaError('');
+    triggerCaptchaRefresh();
     setRemoteForm({
       name: '',
       email: '',
@@ -154,7 +192,7 @@ export const LandingPage = () => {
             </a>
             <button
               type="button"
-              onClick={() => setIsRemoteModalOpen(true)}
+              onClick={openRemoteModal}
               className="btn-secondary text-xs sm:text-sm px-4 sm:px-5 py-2.5 sm:py-3"
             >
               <Globe size={16} className="text-[#00b8ff] shrink-0" />{' '}
@@ -287,7 +325,7 @@ export const LandingPage = () => {
             <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 shrink-0">
               <button
                 type="button"
-                onClick={() => setIsRemoteModalOpen(true)}
+                onClick={openRemoteModal}
                 className="btn-secondary text-xs sm:text-sm"
               >
                 <Globe size={16} className="text-[#00b8ff] shrink-0" /> Enviar
@@ -430,6 +468,17 @@ export const LandingPage = () => {
                     }
                   />
                 </div>
+
+                <TerminalCaptcha
+                  value={captchaInput}
+                  onChange={(val) => {
+                    setCaptchaInput(val);
+                    if (captchaError) setCaptchaError('');
+                  }}
+                  onTokenChange={setCaptchaToken}
+                  refreshSignal={captchaRefresh}
+                  error={captchaError}
+                />
 
                 {remoteError && (
                   <p className="text-red-400 text-xs">{remoteError}</p>
