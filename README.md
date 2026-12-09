@@ -201,11 +201,11 @@ kubectl delete -f k8s-revtek.yaml --ignore-not-found
 
 ## ☁️ 3. Despliegue en la Nube (Vercel + Railway)
 
-El sistema está desplegado en producción conectando **Vercel** (Frontend) con **Railway** (Backend NestJS + Base de Datos MySQL):
+El sistema está desplegado en producción conectando **Vercel** (Frontend) con **Railway** (Backend NestJS + Base de Datos MySQL).
 
 ### 1. Base de Datos MySQL y Backend NestJS en Railway
 * En **Railway** se aprovisiona el servicio **MySQL** y el servicio **Backend (NestJS)** conectado directamente al repositorio de GitHub (`root directory: backend`).
-* Railway inyecta automáticamente las variables de conexión (`MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, `MYSQLPASSWORD`) que `backend/src/app.module.ts` lee por defecto, además de `GROQ_API_KEY`, `BREVO_API_KEY`, `SOPORTE_EMAIL`, `CAPTCHA_SECRET` y `FRONTEND_URL=https://revtek.vercel.app` configuradas en las variables del servicio del backend.
+* Railway inyecta automáticamente las variables de conexión (`MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, `MYSQLPASSWORD`) que `backend/src/app.module.ts` lee por defecto, además de `GROQ_API_KEY`, `BREVO_API_KEY`, `SOPORTE_EMAIL`, `CAPTCHA_SECRET` y `FRONTEND_URL=https://revtek.vercel.app/` configuradas en las variables del servicio del backend.
 * El servidor inicia en `process.env.PORT` con CORS habilitado para permitir peticiones desde el dominio de Vercel y expone Swagger en `/api/docs`.
 
 ### 2. Frontend React en Vercel
