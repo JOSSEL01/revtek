@@ -124,7 +124,7 @@ export class MailService {
   async enviarSolicitudSoporteRemoto(
     datos: SolicitudSoporteRemotoPayload,
   ): Promise<void> {
-    const correoSoporte = process.env.SOPORTE_EMAIL || 'jamamani70@umsa.bo';
+    const correoSoporte = process.env.SOPORTE_EMAIL || 'jamm030197@gmail.com';
 
     const nombreSeguro = this.escapeHtml(datos.nombre);
     const emailSeguro = this.escapeHtml(datos.email);
