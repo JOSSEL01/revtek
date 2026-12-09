@@ -2,6 +2,13 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import type { Client, Device, Service } from '../types';
 
+export interface PdfPreviewData {
+  doc: jsPDF;
+  url: string;
+  fileName: string;
+  title: string;
+}
+
 const addHeader = (doc: jsPDF, title: string) => {
   doc.setFillColor(10, 10, 10);
   doc.rect(0, 0, 210, 30, 'F');
@@ -36,9 +43,38 @@ const addFooter = (doc: jsPDF) => {
   }
 };
 
-export const generateClientsReport = (clients: Client[]) => {
+const buildPreviewData = (
+  doc: jsPDF,
+  title: string,
+  fileName: string,
+): PdfPreviewData => {
+  addFooter(doc);
+  const blob = doc.output('blob');
+  const url = URL.createObjectURL(blob);
+
+  return {
+    doc,
+    url,
+    fileName,
+    title,
+  };
+};
+
+export const savePdfPreview = (preview: PdfPreviewData | null) => {
+  if (!preview) return;
+  preview.doc.save(preview.fileName);
+};
+
+export const revokePdfPreview = (preview: PdfPreviewData | null) => {
+  if (preview?.url) {
+    URL.revokeObjectURL(preview.url);
+  }
+};
+
+export const buildClientsReportPreview = (clients: Client[]): PdfPreviewData => {
+  const title = 'Reporte de Clientes';
   const doc = new jsPDF();
-  addHeader(doc, 'Reporte de Clientes');
+  addHeader(doc, title);
 
   const tableData = clients.map((c, i) => [
     (i + 1).toString(),
@@ -62,13 +98,16 @@ export const generateClientsReport = (clients: Client[]) => {
     alternateRowStyles: { fillColor: [245, 245, 245] },
   });
 
-  addFooter(doc);
-  doc.save('reporte-clientes.pdf');
+  return buildPreviewData(doc, title, 'reporte-clientes.pdf');
 };
 
-export const generateDevicesReport = (devices: Device[], clients: Client[]) => {
+export const buildDevicesReportPreview = (
+  devices: Device[],
+  clients: Client[],
+): PdfPreviewData => {
+  const title = 'Reporte de Equipos';
   const doc = new jsPDF();
-  addHeader(doc, 'Reporte de Equipos');
+  addHeader(doc, title);
 
   const tableData = devices.map((d, i) => {
     const client = clients.find((c) => String(c.id) === String(d.clientId));
@@ -99,16 +138,16 @@ export const generateDevicesReport = (devices: Device[], clients: Client[]) => {
     alternateRowStyles: { fillColor: [245, 245, 245] },
   });
 
-  addFooter(doc);
-  doc.save('reporte-equipos.pdf');
+  return buildPreviewData(doc, title, 'reporte-equipos.pdf');
 };
 
-export const generateServicesReport = (
+export const buildServicesReportPreview = (
   services: Service[],
   devices: Device[],
-) => {
+): PdfPreviewData => {
+  const title = 'Reporte de Servicios';
   const doc = new jsPDF();
-  addHeader(doc, 'Reporte de Servicios');
+  addHeader(doc, title);
 
   const tableData = services.map((s, i) => {
     const device = devices.find((d) => String(d.id) === String(s.deviceId));
@@ -135,6 +174,27 @@ export const generateServicesReport = (
     alternateRowStyles: { fillColor: [245, 245, 245] },
   });
 
-  addFooter(doc);
-  doc.save('reporte-servicios.pdf');
+  return buildPreviewData(doc, title, 'reporte-servicios.pdf');
+};
+
+// Funciones directas por si en algún lugar aún quieres descargar sin vista previa
+export const generateClientsReport = (clients: Client[]) => {
+  const preview = buildClientsReportPreview(clients);
+  savePdfPreview(preview);
+  revokePdfPreview(preview);
+};
+
+export const generateDevicesReport = (devices: Device[], clients: Client[]) => {
+  const preview = buildDevicesReportPreview(devices, clients);
+  savePdfPreview(preview);
+  revokePdfPreview(preview);
+};
+
+export const generateServicesReport = (
+  services: Service[],
+  devices: Device[],
+) => {
+  const preview = buildServicesReportPreview(services, devices);
+  savePdfPreview(preview);
+  revokePdfPreview(preview);
 };

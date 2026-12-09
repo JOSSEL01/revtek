@@ -10,5 +10,6 @@ import { LogsModule } from '../logs/logs.module';
   imports: [TypeOrmModule.forFeature([Usuario]), LogsModule],
   controllers: [AuthController],
   providers: [AuthService, MailService],
+  exports: [MailService],
 })
 export class AuthModule {}

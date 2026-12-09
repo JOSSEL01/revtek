@@ -16,12 +16,15 @@ import {
   X,
   CheckCircle2,
 } from 'lucide-react';
+import { api } from '../../../api/api';
 import { saveRemoteRequest } from '../../portal/ClientPortalPage';
 
 export const LandingPage = () => {
   const navigate = useNavigate();
   const [isRemoteModalOpen, setIsRemoteModalOpen] = useState(false);
   const [remoteSubmitted, setRemoteSubmitted] = useState(false);
+  const [remoteSubmitting, setRemoteSubmitting] = useState(false);
+  const [remoteConfirmationMsg, setRemoteConfirmationMsg] = useState('');
   const [remoteError, setRemoteError] = useState('');
   const [remoteForm, setRemoteForm] = useState({
     name: '',
@@ -31,27 +34,61 @@ export const LandingPage = () => {
     summary: '',
   });
 
-  const handleRemoteSubmit = (e: FormEvent) => {
+  const handleRemoteSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (remoteSubmitting) return;
+
     const cleanEmail = remoteForm.email.trim().toLowerCase();
-    if (!/^[^\s@]+@gmail\.com$/i.test(cleanEmail)) {
-      setRemoteError('Usa un correo @gmail.com válido para recibir respuesta.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setRemoteError('Ingresa un correo electrónico válido para recibir respuesta.');
       return;
     }
+
+    const cleanName = remoteForm.name.trim();
+    const cleanCountry = remoteForm.country.trim() || 'Remoto / Internacional';
+    const cleanSummary = remoteForm.summary.trim();
+
+    setRemoteSubmitting(true);
     setRemoteError('');
-    saveRemoteRequest({
-      name: remoteForm.name.trim(),
-      email: cleanEmail,
-      country: remoteForm.country.trim() || 'Remoto / Internacional',
-      deviceType: remoteForm.deviceType,
-      summary: remoteForm.summary.trim(),
-    });
-    setRemoteSubmitted(true);
+
+    try {
+      const res = await api.post<{ mensaje?: string }>('/auth/soporte-remoto', {
+        nombre: cleanName,
+        email: cleanEmail,
+        paisCiudad: cleanCountry,
+        tipoEquipo: remoteForm.deviceType,
+        detalle: cleanSummary,
+      });
+
+      saveRemoteRequest({
+        name: cleanName,
+        email: cleanEmail,
+        country: cleanCountry,
+        deviceType: remoteForm.deviceType,
+        summary: cleanSummary,
+      });
+
+      setRemoteConfirmationMsg(
+        res?.mensaje ||
+          'Tu consulta de soporte remoto fue enviada correctamente. Revisa tu correo para la confirmación.',
+      );
+      setRemoteSubmitted(true);
+    } catch (err: unknown) {
+      setRemoteError(
+        err instanceof Error
+          ? err.message
+          : 'No se pudo enviar la solicitud remota.',
+      );
+    } finally {
+      setRemoteSubmitting(false);
+    }
   };
 
   const resetRemoteModal = () => {
     setIsRemoteModalOpen(false);
     setRemoteSubmitted(false);
+    setRemoteSubmitting(false);
+    setRemoteConfirmationMsg('');
     setRemoteError('');
     setRemoteForm({
       name: '',
@@ -231,20 +268,19 @@ export const LandingPage = () => {
             </div>
           </div>
 
-          {/* BLOQUE INFERIOR: ATENCIÓN REMOTA / CUENTAS @GMAIL.COM */}
+          {/* BLOQUE INFERIOR: ATENCIÓN REMOTA / CUENTAS EXTERNAS */}
           <div className="mt-8 sm:mt-10 p-5 sm:p-6 bg-[#121212] rounded-lg border border-[#2a2a2a] flex flex-col lg:flex-row lg:items-center justify-between gap-5 min-w-0">
             <div className="space-y-1.5 min-w-0">
               <p className="text-xs text-[#00b8ff] font-bold uppercase tracking-wider">
-                // Atención a distancia y cuentas externas (@gmail.com)
+                // Atención a distancia y consultas remotas
               </p>
               <h3 className="text-base sm:text-lg font-bold text-white">
                 ¿Estás en otro país o no puedes venir en persona?
               </h3>
               <p className="text-xs sm:text-sm text-slate-400 font-sans max-w-2xl">
                 Envía una consulta rápida con datos básicos de tu equipo o
-                regístrate con una cuenta{' '}
-                <strong className="text-slate-200">@gmail.com</strong> para
-                tener acceso de usuario sin datos presenciales obligatorios.
+                regístrate para tener acceso de usuario sin datos presenciales
+                obligatorios.
               </p>
             </div>
 
@@ -258,7 +294,7 @@ export const LandingPage = () => {
                 consulta rápida
               </button>
               <Link to="/register" className="btn-primary text-xs sm:text-sm">
-                Registrar @gmail.com
+                Crear cuenta
               </Link>
             </div>
           </div>
@@ -295,11 +331,19 @@ export const LandingPage = () => {
                     Solicitud remota registrada
                   </p>
                   <p className="font-sans text-slate-300">
+                    {remoteConfirmationMsg}
+                  </p>
+                  <p className="font-sans text-slate-400 text-xs">
                     Gracias,{' '}
-                    <span className="font-bold">{remoteForm.name}</span> (
-                    {remoteForm.country || 'Internacional'}). Revisaremos tu
+                    <span className="font-bold text-slate-200">
+                      {remoteForm.name}
+                    </span>{' '}
+                    ({remoteForm.country || 'Internacional'}). Revisaremos tu
                     consulta sobre tu{' '}
-                    <span className="font-bold">{remoteForm.deviceType}</span>.
+                    <span className="font-bold text-slate-200">
+                      {remoteForm.deviceType}
+                    </span>
+                    .
                   </p>
                 </div>
                 <button
@@ -326,12 +370,12 @@ export const LandingPage = () => {
                 </div>
 
                 <div>
-                  <label className="form-label">Correo (@gmail.com)</label>
+                  <label className="form-label">Correo electrónico</label>
                   <input
                     required
                     type="email"
                     className="input-field"
-                    placeholder="ejemplo@gmail.com"
+                    placeholder="ejemplo@correo.com"
                     value={remoteForm.email}
                     onChange={(e) =>
                       setRemoteForm({ ...remoteForm, email: e.target.value })
@@ -401,9 +445,11 @@ export const LandingPage = () => {
                   </button>
                   <button
                     type="submit"
-                    className="btn-primary w-full sm:w-auto"
+                    disabled={remoteSubmitting}
+                    className="btn-primary w-full sm:w-auto disabled:opacity-50"
                   >
-                    <Send size={15} /> Enviar consulta
+                    <Send size={15} />{' '}
+                    {remoteSubmitting ? 'Enviando...' : 'Enviar consulta'}
                   </button>
                 </div>
               </form>

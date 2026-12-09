@@ -1,13 +1,16 @@
 import { useState, useEffect } from 'react';
-import { Download, Users, MonitorSmartphone, Wrench, Terminal } from 'lucide-react';
+import { Eye, Users, MonitorSmartphone, Wrench, Terminal } from 'lucide-react';
 import { clientsService } from '../clients/clientsService';
 import { devicesService } from '../devices/devicesService';
 import { servicesService } from '../services/servicesService';
 import {
-  generateClientsReport,
-  generateDevicesReport,
-  generateServicesReport,
+  buildClientsReportPreview,
+  buildDevicesReportPreview,
+  buildServicesReportPreview,
+  revokePdfPreview,
+  type PdfPreviewData,
 } from '../../lib/pdf';
+import { PdfPreviewModal } from '../../components/PdfPreviewModal';
 import type { Client, Device, Service } from '../../types';
 
 export function ReportsPage() {
@@ -15,6 +18,7 @@ export function ReportsPage() {
   const [devices, setDevices] = useState<Device[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [pdfPreview, setPdfPreview] = useState<PdfPreviewData | null>(null);
 
   useEffect(() => {
     const loadData = async () => {
@@ -32,11 +36,19 @@ export function ReportsPage() {
 
   const handleGenerate = async (type: 'clients' | 'devices' | 'services') => {
     setIsGenerating(true);
-    await new Promise((r) => setTimeout(r, 500));
+    await new Promise((r) => setTimeout(r, 300));
 
-    if (type === 'clients') generateClientsReport(clients);
-    if (type === 'devices') generateDevicesReport(devices, clients);
-    if (type === 'services') generateServicesReport(services, devices);
+    if (pdfPreview) {
+      revokePdfPreview(pdfPreview);
+    }
+
+    if (type === 'clients') {
+      setPdfPreview(buildClientsReportPreview(clients));
+    } else if (type === 'devices') {
+      setPdfPreview(buildDevicesReportPreview(devices, clients));
+    } else if (type === 'services') {
+      setPdfPreview(buildServicesReportPreview(services, devices));
+    }
 
     setIsGenerating(false);
   };
@@ -49,7 +61,7 @@ export function ReportsPage() {
             Reportes del Sistema
           </h1>
           <p className="text-slate-400 text-xs sm:text-sm mt-1">
-            // Genera documentos PDF con la información del taller.
+            // Genera y previsualiza documentos PDF con la información del taller.
           </p>
         </div>
       </div>
@@ -60,7 +72,7 @@ export function ReportsPage() {
           <span className="font-bold truncate">pdf.generator.sh</span>
         </div>
         <p className="text-slate-400 text-xs">
-          // Selecciona el tipo de reporte que deseas descargar.
+          // Selecciona el tipo de reporte para ver su vista previa antes de descargarlo.
         </p>
       </div>
 
@@ -74,8 +86,8 @@ export function ReportsPage() {
             Reporte de Clientes
           </h3>
           <p className="text-slate-400 text-xs sm:text-sm mb-6 flex-1">
-            Descarga un PDF con el listado completo de los {clients.length}{' '}
-            clientes registrados.
+            Previsualiza y descarga un PDF con el listado completo de los{' '}
+            {clients.length} clientes registrados.
           </p>
           <button
             type="button"
@@ -83,8 +95,8 @@ export function ReportsPage() {
             disabled={isGenerating}
             className="w-full min-h-[44px] flex items-center justify-center gap-2 bg-[#00ff9d]/10 text-[#00ff9d] border border-[#00ff9d]/30 py-2.5 px-4 rounded hover:bg-[#00ff9d] hover:text-black transition-all disabled:opacity-50 text-xs sm:text-sm font-bold"
           >
-            <Download size={18} className="shrink-0" />{' '}
-            {isGenerating ? 'Generando...' : 'Descargar PDF'}
+            <Eye size={18} className="shrink-0" />{' '}
+            {isGenerating ? 'Generando...' : 'Vista previa PDF'}
           </button>
         </div>
 
@@ -97,8 +109,8 @@ export function ReportsPage() {
             Reporte de Equipos
           </h3>
           <p className="text-slate-400 text-xs sm:text-sm mb-6 flex-1">
-            Descarga un PDF con el listado de los {devices.length} equipos y sus
-            propietarios.
+            Previsualiza y descarga un PDF con el listado de los{' '}
+            {devices.length} equipos y sus propietarios.
           </p>
           <button
             type="button"
@@ -106,8 +118,8 @@ export function ReportsPage() {
             disabled={isGenerating}
             className="w-full min-h-[44px] flex items-center justify-center gap-2 bg-[#00b8ff]/10 text-[#00b8ff] border border-[#00b8ff]/30 py-2.5 px-4 rounded hover:bg-[#00b8ff] hover:text-black transition-all disabled:opacity-50 text-xs sm:text-sm font-bold"
           >
-            <Download size={18} className="shrink-0" />{' '}
-            {isGenerating ? 'Generando...' : 'Descargar PDF'}
+            <Eye size={18} className="shrink-0" />{' '}
+            {isGenerating ? 'Generando...' : 'Vista previa PDF'}
           </button>
         </div>
 
@@ -120,8 +132,8 @@ export function ReportsPage() {
             Reporte de Servicios
           </h3>
           <p className="text-slate-400 text-xs sm:text-sm mb-6 flex-1">
-            Descarga un PDF con el historial de los {services.length} servicios
-            realizados.
+            Previsualiza y descarga un PDF con el historial de los{' '}
+            {services.length} servicios realizados.
           </p>
           <button
             type="button"
@@ -129,11 +141,17 @@ export function ReportsPage() {
             disabled={isGenerating}
             className="w-full min-h-[44px] flex items-center justify-center gap-2 bg-[#ff0055]/10 text-[#ff0055] border border-[#ff0055]/30 py-2.5 px-4 rounded hover:bg-[#ff0055] hover:text-white transition-all disabled:opacity-50 text-xs sm:text-sm font-bold"
           >
-            <Download size={18} className="shrink-0" />{' '}
-            {isGenerating ? 'Generando...' : 'Descargar PDF'}
+            <Eye size={18} className="shrink-0" />{' '}
+            {isGenerating ? 'Generando...' : 'Vista previa PDF'}
           </button>
         </div>
       </div>
+
+      {/* Modal de vista previa antes de descargar */}
+      <PdfPreviewModal
+        preview={pdfPreview}
+        onClose={() => setPdfPreview(null)}
+      />
     </div>
   );
 }

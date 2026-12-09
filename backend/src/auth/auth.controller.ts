@@ -1,16 +1,21 @@
 import { Controller, Post, Body, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { AuthService } from './auth.service';
+import { MailService } from './mail.service';
 import { LoginDto } from './dto/login.dto';
 import { LogoutDto } from './dto/logout.dto';
 import {
   RecuperarPasswordDto,
   SolicitarRecuperacionDto,
 } from './dto/recuperar-password.dto';
+import { CrearSolicitudRemotaDto } from './dto/soporte-remoto.dto';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly mailService: MailService,
+  ) {}
 
   private extraerIp(req: Request): string {
     const forwarded = req.headers['x-forwarded-for'];
@@ -51,5 +56,21 @@ export class AuthController {
   @Post('restablecer-password')
   recuperarPassword(@Body() dto: RecuperarPasswordDto) {
     return this.authService.recuperarPassword(dto);
+  }
+
+  @Post('soporte-remoto')
+  async solicitarSoporteRemoto(@Body() dto: CrearSolicitudRemotaDto) {
+    await this.mailService.enviarSolicitudSoporteRemoto({
+      nombre: dto.nombre.trim(),
+      email: dto.email.trim().toLowerCase(),
+      paisCiudad: dto.paisCiudad.trim(),
+      tipoEquipo: dto.tipoEquipo.trim(),
+      detalle: dto.detalle.trim(),
+    });
+
+    return {
+      mensaje:
+        'Tu consulta de soporte remoto fue enviada correctamente. Revisa tu correo para la confirmación.',
+    };
   }
 }
